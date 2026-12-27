@@ -45,7 +45,7 @@ const vazias = (t) => t.filter((x) => !x).length;
 export default {
   id: 'sudoku', nome: 'Sudoku', cor: '#BFA3FF', min: 1, max: 8,
   resumo: 'Todos no mesmo quadro, ou cada um no seu para ver quem termina primeiro.',
-  regras: ['Complete com números sem repetir na linha, na coluna nem no bloco.', 'Juntos: todos preenchem o mesmo quadro e cada acerto vale um ponto.', 'Corrida: o mesmo desafio para todos, e ganha quem terminar primeiro.', 'Número errado não entra e custa 3 segundos de espera.'],
+  regras: ['Complete com números sem repetir na linha, na coluna nem no bloco.', 'Juntos: todos preenchem o mesmo quadro e cada acerto vale um ponto.', 'Corrida: o mesmo desafio para todos, e ganha quem terminar primeiro.', 'Número errado não entra e custa 3 segundos de espera.', 'Use o lápis para anotar possibilidades. “Limpar tudo” apaga as suas anotações.'],
   opcoes: [
     { id: 'modo', nome: 'Jeito de jogar', padrao: 'juntos', valores: [['juntos', 'Juntos'], ['corrida', 'Corrida']] },
     { id: 'tipo', nome: 'Tamanho', padrao: '6', valores: [['4', '4×4'], ['6', '6×6'], ['9f', '9×9 fácil'], ['9d', '9×9 difícil']] }, NIVEL,
@@ -79,20 +79,22 @@ export default {
   pontos: (v) => v.pts,
   status: (v) => (v.fim ? '' : v.modo === 'juntos' ? `Faltam ${vazias(v.tab)} casas` : `Corrida: faltam ${vazias(v.tab)} casas para você`),
   desenhar(v, ctx) {
-    const { n, bl, bc } = v, sel = ctx.local.sel, T = v, val = sel != null ? v.tab[sel] : 0;
+    const { notas = {}, lapis } = ctx.local, { n, bl, bc } = v, sel = ctx.local.sel, T = v, val = sel != null ? v.tab[sel] : 0;
     const joga = v.js.includes(ctx.eu) && !v.fim;
     return `<div class="sudoku" style="--n:${n}">${v.tab.map((x, i) => {
       const l = (i / n) | 0, c = i % n;
       const par = sel != null && (((sel / n) | 0) === l || sel % n === c || bloco(T, sel) === bloco(T, i));
       const cl = [v.base[i] ? 'fixa' : '', sel === i ? 'sel' : par ? 'par' : '', x && x === val && sel !== i ? 'igual' : '', c % bc === bc - 1 && c < n - 1 ? 'bd' : '', l % bl === bl - 1 && l < n - 1 ? 'bb' : ''].join(' ');
       const cor = v.dono[i] ? `style="--cor:${ctx.jog(v.dono[i])?.cor}"` : '';
-      return `<button class="${cl} ${v.dono[i] ? 'deles' : ''}" ${cor} data-k="s${i}" data-a="sel" data-x="${i}" aria-label="Linha ${l + 1}, coluna ${c + 1}, ${x || 'vazia'}">${x || ''}</button>`;
+      return `<button class="${cl} ${v.dono[i] ? 'deles' : ''}" ${cor} data-k="s${i}" data-a="sel" data-x="${i}" aria-label="Linha ${l + 1}, coluna ${c + 1}, ${x || 'vazia'}">${x || (notas[i]?.length ? `<small>${seq(n).map((k) => (notas[i].includes(k + 1) ? k + 1 : '')).join(' ')}</small>` : '')}</button>`;
     }).join('')}</div>
-    ${joga ? `<div class="numeros" style="--n:${n > 6 ? 9 : n}">${seq(n).map((k) => `<button data-k="n${k}" data-a="num" data-x="${k + 1}">${k + 1}</button>`).join('')}</div><p class="dica">${sel == null ? 'Toque numa casa vazia e depois no número.' : `Erros seus: ${v.erros}`}</p>` : ''}`;
+    ${joga ? `<div class="numeros" style="--n:${n > 6 ? 9 : n}">${seq(n).map((k) => `<button data-k="n${k}" data-a="num" data-x="${k + 1}">${k + 1}</button>`).join('')}</div><div class="linha"><button class="bt claro" data-a="lapis" aria-pressed="${!!lapis}">✏️ Lápis ${lapis ? 'ligado' : 'desligado'}</button>${Object.values(notas).some((x) => x.length) ? '<button class="bt claro" data-a="limpa">Limpar tudo</button>' : ''}</div><p class="dica">${lapis ? 'Com o lápis, você anota possibilidades. Só você vê.' : sel == null ? 'Toque numa casa vazia e depois no número.' : `Erros seus: ${v.erros}`}</p>` : ''}`;
   },
   acoes: {
+    lapis(ctx) { ctx.local.lapis = !ctx.local.lapis; ctx.redesenhar(); },
+    limpa(ctx) { ctx.local.notas = {}; ctx.redesenhar(); },
     sel(ctx, x) { ctx.local.sel = +x; ctx.redesenhar(); },
-    num(ctx, x, v) { if (ctx.local.sel == null || v.tab[ctx.local.sel]) return ctx.avisar('Escolha primeiro uma casa vazia.'); ctx.jogar({ i: ctx.local.sel, v: +x }); },
+    num(ctx, x, v) { if (ctx.local.sel == null || v.tab[ctx.local.sel]) return ctx.avisar('Escolha primeiro uma casa vazia.'); if (ctx.local.lapis) { const t = (ctx.local.notas ||= {}), l = (t[ctx.local.sel] ||= []), k = l.indexOf(+x); if (k >= 0) l.splice(k, 1); else l.push(+x); return ctx.redesenhar(); } ctx.jogar({ i: ctx.local.sel, v: +x }); },
   },
   tecla(ctx, v, k) {
     const s = ctx.local.sel, d = { ArrowUp: -v.n, ArrowDown: v.n, ArrowLeft: -1, ArrowRight: 1 }[k];

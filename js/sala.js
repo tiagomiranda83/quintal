@@ -219,12 +219,15 @@ export class Dono {
   opcao(id, v) { this.st.op[id] = v; this.mudou(); }
   lobby() { this.soltaPcs(); Object.assign(this.st, { fase: 'lobby', e: null, quem: [] }); this.pararRelogios(); this.mudou(); }
   aptos() {
+    const semPc = this.G.semPc;
     // gente primeiro, computador só completa; quem está fora do ar espera
     const G = this.G, js = this.st.jogs.filter((j) => j.on && (j.tipo !== 'local' || G.aparelho));
-    return [...js.filter((j) => j.tipo !== 'pc'), ...js.filter((j) => j.tipo === 'pc')];
+    return [...js.filter((j) => j.tipo !== 'pc'), ...js.filter((j) => j.tipo === 'pc' && !semPc)];
   }
   iniciar() {
     const G = this.G;
+    const nao = G.confere?.(this.st.op); if (nao) return this.aoAvisar(nao);
+    if (G.semPc && this.aptos().length < G.min) return this.aoAvisar('Este jogo precisa de gente de verdade: convide mais alguém.');
     while (this.aptos().length < G.min && this.st.jogs.length < MAX_GENTE) this.addPc(true);
     const escolhidos = this.aptos().slice(0, G.max).map((j) => j.id);
     if (escolhidos.length < G.min) return this.aoAvisar('Faltam pessoas para este jogo.');
@@ -283,7 +286,7 @@ export class Dono {
   foto(pid) {
     const { st, G } = this, emJogo = st.fase === 'jogo';
     return {
-      cod: st.cod, rede: this.rede, jogo: st.jogo, op: st.op, fase: st.fase, partida: st.partida, eu: pid, quem: st.quem,
+      cod: st.cod, rede: this.rede, jogo: st.jogo, op: pid === 'p1' ? st.op : { ...st.op, minhas: '' }, fase: st.fase, partida: st.partida, eu: pid, quem: st.quem,
       jogs: st.jogs.map(({ id, nome, avatar, cor, tipo, on, pts, assumido }) => ({ id, nome, avatar, cor, tipo, on, pts, assumido })),
       vez: emJogo && !st.e.fim ? G.vez(st.e) : [],
       fim: (emJogo && st.e.fim) || null,

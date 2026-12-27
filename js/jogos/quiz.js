@@ -18,10 +18,13 @@ function conta(dificil) {
   for (const d of embaralha([1, -1, 2, -2, 10, -10, 5, 3])) if (erradas.size < 3 && r + d > 0) erradas.add(r + d);
   return [`Quanto é ${p}?`, ...[r, ...erradas].map(String)];
 }
-export function monta(tema, n) {
+// Perguntas próprias: uma por linha, "pergunta; certa; errada; errada; errada"
+export const leMinhas = (txt) => String(txt || '').split('\n').map((l) => l.split(';').map((x) => x.trim().slice(0, 140)).filter(Boolean)).filter((p) => p.length > 2 && new Set(p.slice(1, 5)).size === Math.min(4, p.length - 1)).map((p) => p.slice(0, 5));
+export function monta(tema, n, minhas) {
   const crua = tema === 'contas' || tema === 'contas2' ? () => { const v = new Map(); while (v.size < n) { const c = conta(tema === 'contas2'); v.set(c[0], c); } return [...v.values()]; }
+    : tema === 'minhas' ? () => embaralha(leMinhas(minhas)).slice(0, n)
     : () => embaralha(tema === 'tudo' ? Object.values(PERGUNTAS).flat() : PERGUNTAS[tema]).slice(0, n);
-  return crua().map(([p, ...rs]) => { const o = embaralha(seq(4)); return { p, a: o.map((k) => rs[k]), c: o.indexOf(0) }; });
+  return crua().map(([p, ...rs]) => { const o = embaralha(seq(rs.length)); return { p, a: o.map((k) => rs[k]), c: o.indexOf(0) }; });
 }
 const abre = (e, agora) => { e.fase = 'pergunta'; e.resp = {}; e.ini = agora; e.ate = agora + e.tempo; };
 const fecha = (e, agora) => {
@@ -38,20 +41,22 @@ export default {
   resumo: 'Todos respondem ao mesmo tempo. Quem acerta mais rápido ganha mais pontos.',
   regras: ['Todos veem a mesma pergunta e respondem no próprio aparelho.', 'Acertar vale de 500 a 1.000 pontos: quanto mais rápido, mais pontos.', 'A resposta aparece quando todos responderem ou o tempo acabar.'],
   opcoes: [
-    { id: 'tema', nome: 'Tema', padrao: 'tudo', valores: [['tudo', 'Misturado'], ['bichos', 'Bichos'], ['mundo', 'Brasil e mundo'], ['ciencia', 'Ciência'], ['contas', 'Contas fáceis'], ['contas2', 'Contas difíceis']] },
+    { id: 'tema', nome: 'Tema', padrao: 'tudo', valores: [['tudo', 'Misturado'], ['bichos', 'Bichos'], ['mundo', 'Brasil e mundo'], ['ciencia', 'Ciência'], ['portugues', 'Português'], ['ingles', 'Inglês'], ['historia', 'História'], ['jovem', 'Desafio (adolescentes)'], ['contas', 'Contas fáceis'], ['contas2', 'Contas difíceis'], ['minhas', 'Minhas perguntas']] },
+    { id: 'minhas', nome: 'Suas perguntas', tipo: 'texto', padrao: '', so: (op) => op.tema === 'minhas', ajuda: 'Uma por linha, com a resposta certa primeiro, separando com ponto e vírgula. Exemplo: Capital da Bahia; Salvador; Recife; Natal; Aracaju' },
     { id: 'n', nome: 'Perguntas', padrao: 8, valores: [[5, '5'], [8, '8'], [12, '12']] },
     { id: 'tempo', nome: 'Tempo', padrao: 20, valores: [[10, '10 s'], [20, '20 s'], [40, '40 s']] }, NIVEL,
   ],
+  confere: (op) => (op.tema === 'minhas' && !leMinhas(op.minhas).length ? 'Escreva pelo menos uma pergunta com a resposta certa e uma errada.' : null),
   criar(js, op, agora) {
     const zero = () => Object.fromEntries(js.map((p) => [p, 0]));
-    const e = { js, pergs: monta(op.tema, op.n), i: 0, tempo: op.tempo * 1000, pts: zero(), ganho: zero() };
+    const e = { js, pergs: monta(op.tema, op.n, op.minhas), i: 0, tempo: op.tempo * 1000, pts: zero(), ganho: zero() };
     abre(e, agora);
     return e;
   },
   vez: (e) => (e.fase === 'pergunta' ? e.js.filter((p) => !e.resp[p]) : []),
   jogar(e, pid, { a, i }, agora) {
     if (i !== e.i) erro('O tempo dessa pergunta acabou.');
-    if (!inteiro(a, 4)) erro('Resposta inválida.');
+    if (!inteiro(a, e.pergs[i].a.length)) erro('Resposta inválida.');
     e.resp[pid] = { a, em: agora };
     if (e.js.every((p) => e.resp[p])) fecha(e, agora);
   },
@@ -68,7 +73,7 @@ export default {
   },
   bot(e, pid, nivel) {
     const c = e.pergs[e.i].c, sabe = Math.random() < { facil: 0.4, medio: 0.65, dificil: 0.9 }[nivel];
-    return { i: e.i, a: sabe ? c : (c + 1 + acaso(3)) % 4 };
+    return { i: e.i, a: sabe ? c : (c + 1 + acaso(e.pergs[e.i].a.length - 1)) % e.pergs[e.i].a.length };
   },
   demora: (e) => e.tempo * (0.15 + Math.random() * 0.5),
   pontos: (v) => v.pts,
@@ -80,7 +85,7 @@ export default {
   desenhar(v, ctx) {
     const formas = ['<path d="M12 3l9.500 17h-19z"/>', '<path d="M12 2l10 10-10 10L2 12z"/>', '<circle cx="12" cy="12" r="9.500"/>', '<path d="M3 3h18v18H3z"/>'];
     const abriu = v.fase === 'resposta', joga = v.js.includes(ctx.eu);
-    return `<div class="quiz"><div class="tempo ${abriu ? 'parado' : ''}" style="--resta:${v.resta}ms;--ini:${v.resta / v.tempo}"><i></i></div>
+    return `<div class="quiz"><div class="tempo ${abriu ? 'parado' : ''}" data-novo="${v.i}${v.fase}${Math.round(v.resta / 100)}" style="--resta:${v.resta}ms;--ini:${v.resta / v.tempo}"><i></i></div>
       <p class="tema">Pergunta ${v.i + 1} de ${v.n}</p><h2 class="papel">${esc(v.p)}</h2>
       <div class="respostas">${v.a.map((t, a) => {
         const cl = [abriu ? (a === v.c ? 'certa' : 'errada') : '', v.minha === a ? 'minha' : ''].join(' ');

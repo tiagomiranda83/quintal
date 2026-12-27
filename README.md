@@ -23,11 +23,13 @@ Abrir o `index.html` com dois cliques não funciona: ele precisa estar num servi
 ## Mudar perguntas e palavras
 
 - `js/dados/perguntas.js`: perguntas do quiz. A resposta certa vem sempre primeiro.
-- `js/dados/palavras.js`: palavras da forca, por categoria.
+- `js/dados/palavras.js`: palavras da forca, do caça-palavras e do Desenha aí!, por categoria.
+- `js/dados/cinco.js`: palavras de cinco letras da Palavra secreta.
+- Para um quiz só seu, não precisa mexer no código: na sala, escolha o tema “Minhas perguntas” e escreva.
 
 ## Acrescentar um jogo
 
-Crie `js/jogos/nome.js` e inclua em `js/jogos/lista.js`. O modelo mais curto é `velha.js`. Com `empate: true`, o jogo ganha os botões de oferecer empate e desistir. Cada jogo tem:
+Crie `js/jogos/nome.js` e inclua em `js/jogos/lista.js` e em `js/catalogo.js` (tipo, idade, duração e o que exercita). O modelo mais curto é `velha.js`. Com `empate: true`, o jogo ganha os botões de oferecer empate e desistir. Cada jogo tem:
 
 | Parte | Para quê |
 | --- | --- |
@@ -39,11 +41,11 @@ Crie `js/jogos/nome.js` e inclua em `js/jogos/lista.js`. O modelo mais curto é 
 | `desenhar` | monta a tela |
 | `aceitaEmpate` | opcional: o robô decide se aceita o empate |
 
-O desenho da casa na amarelinha fica em `js/desenhos.js`.
+O ícone do jogo fica em `js/desenhos.js`.
 
 ## Sobre os jogos
 
-O jogo 10 segue a ideia do [Murdoku](https://murdoku.com), de Manuel Garand. Os casos daqui são gerados pelo próprio site; cada um tem uma única resposta e sai por dedução.
+O Murdoku daqui segue a ideia do [Murdoku](https://murdoku.com), de Manuel Garand. Os casos daqui são gerados pelo próprio site; cada um tem uma única resposta e sai por dedução.
 
 ## Bibliotecas incluídas
 

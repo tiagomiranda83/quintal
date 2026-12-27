@@ -94,6 +94,8 @@ export default {
     const { n, obj, pos, culpado } = e.caso, t = e.tabs[chave(e, pid)], xis = e.xis[chave(e, pid)];
     if (m.x !== undefined) { if (!inteiro(m.x, n * n)) erro('Casa inválida.'); const k = xis.indexOf(m.x); if (k >= 0) xis.splice(k, 1); else xis.push(m.x); return; }
     if (m.tira !== undefined) { if (!inteiro(m.tira, n)) erro('Escolha alguém.'); t[m.tira] = null; return; }
+    if (m.limpa) { if (!t.some((x) => x !== null) && !xis.length) return; (e.antes ||= {})[chave(e, pid)] = { t: [...t], xis: [...xis] }; t.fill(null); xis.length = 0; return; }
+    if (m.volta) { const a = e.antes?.[chave(e, pid)]; if (!a) erro('Não há o que desfazer.'); e.tabs[chave(e, pid)] = a.t; e.xis[chave(e, pid)] = a.xis; delete e.antes[chave(e, pid)]; return; }
     if (m.resposta) {
       if (e.modo !== 'juntos' && e.js.length > 1) erro('Na corrida não dá para ver a resposta.');
       e.fim = { venceu: [], texto: `Resposta: ${GENTE[culpado][1]}` };
@@ -115,7 +117,7 @@ export default {
   },
   visao(e, pid) {
     const k = e.modo === 'juntos' ? 'todos' : e.js.includes(pid) ? pid : e.js[0], { pos, culpado, cand, ...caso } = e.caso, tab = e.fim ? pos : e.tabs[k];
-    return { js: e.js, modo: e.modo, ...caso, tab, bate: cand.map((c, j) => (tab[j] === null ? null : c.includes(tab[j]))), culpado: e.fim ? culpado : null, xis: e.xis[k], erros: e.erros[pid] || 0, postos: Object.fromEntries(e.js.map((p) => [p, e.tabs[chave(e, p)].filter((x) => x !== null).length])), fim: e.fim };
+    return { js: e.js, modo: e.modo, ...caso, tab, bate: cand.map((c, j) => (tab[j] === null ? null : c.includes(tab[j]))), culpado: e.fim ? culpado : null, xis: e.xis[k], volta: !!e.antes?.[k], erros: e.erros[pid] || 0, postos: Object.fromEntries(e.js.map((p) => [p, e.tabs[chave(e, p)].filter((x) => x !== null).length])), fim: e.fim };
   },
   bot(e, pid) {
     const { pos, culpado } = e.caso, t = e.tabs[chave(e, pid)], k = seq(pos.length).filter((x) => t[x] !== pos[x]);
@@ -145,9 +147,10 @@ export default {
     };
     return `<div class="misterio"><div class="plantaM" style="--n:${n}">${grade}</div><div class="suspeitos">${todos.map(linha).join('')}</div></div>
       ${joga ? `<p class="dica">${sel == null ? 'Escolha alguém da lista e toque na casa. Sem ninguém escolhido, o toque marca ✕.' : `Agora toque na casa de ${esc(todos[sel][1])}.`}</p>
-        ${v.modo === 'juntos' || v.js.length === 1 ? '<div class="linha"><button class="discreto" data-a="resposta">Ver a resposta</button></div>' : ''}` : ''}`;
+        <div class="linha">${v.tab.some((x) => x !== null) || v.xis.length ? '<button class="bt claro" data-a="limpa">Limpar tudo</button>' : v.volta ? `<button class="bt claro" data-m="${jm({ volta: 1 })}">Desfazer limpeza</button>` : ''}${v.modo === 'juntos' || v.js.length === 1 ? '<button class="discreto" data-a="resposta">Ver a resposta</button>' : ''}</div>` : ''}`;
   },
   acoes: {
+    limpa(ctx) { ctx.local.sel = null; ctx.jogar({ limpa: 1 }); },
     resposta(ctx) { if (confirm('Mostrar a resposta e terminar este caso?')) ctx.jogar({ resposta: 1 }); },
     pega(ctx, x) { ctx.local.sel = ctx.local.sel === +x ? null : +x; ctx.redesenhar(); },
     casa(ctx, x, v) {

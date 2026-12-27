@@ -1,4 +1,4 @@
-// Para acrescentar um jogo: crie o arquivo nesta pasta e inclua aqui.
+// Para acrescentar um jogo: crie o arquivo nesta pasta e inclua aqui e em ../catalogo.js.
 import velha from './velha.js';
 import lig4 from './lig4.js';
 import damas from './damas.js';
@@ -14,6 +14,18 @@ import maumau from './maumau.js';
 import quiz from './quiz.js';
 import ladrao from './ladrao.js';
 import cidade from './cidade.js';
+import reversi from './reversi.js';
+import pontinhos from './pontinhos.js';
+import senha from './senha.js';
+import minas from './minas.js';
+import termo from './termo.js';
+import caca from './caca.js';
+import stop from './stop.js';
+import contas from './contas.js';
+import memoria from './memoria.js';
+import desenho from './desenho.js';
+import { TIPOS } from '../catalogo.js';
 
-export const ORDEM = [velha, lig4, damas, xadrez, domino, ludo, naval, forca, sudoku, misterio, bichos, maumau, quiz, ladrao, cidade];
-export const JOGOS = Object.fromEntries(ORDEM.map((g) => [g.id, g]));
+const TODOS = [velha, lig4, damas, xadrez, domino, ludo, naval, forca, sudoku, misterio, bichos, maumau, quiz, ladrao, cidade, reversi, pontinhos, senha, minas, termo, caca, stop, contas, memoria, desenho];
+export const JOGOS = Object.fromEntries(TODOS.map((g) => [g.id, g]));
+export const ORDEM = TIPOS.flatMap((t) => t.jogos).map((id) => JOGOS[id]);

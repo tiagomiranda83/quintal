@@ -27,9 +27,10 @@ export default {
     return { js, auto: op.auto, segredo: { [js[0]]: s[0], [js[1]]: s[1] }, baixos: { [js[0]]: [], [js[1]]: [] }, feitas: { [js[0]]: [], [js[1]]: [] }, sabe: { [js[0]]: seq(N), [js[1]]: seq(N) }, atual: js[0], ult: null };
   },
   vez: (e) => [e.atual],
-  livre: (e, pid, m) => m.vira !== undefined, // abaixar carta pode a qualquer hora
+  livre: (e, pid, m) => m.vira !== undefined || !!m.limpa, // abaixar carta pode a qualquer hora
   jogar(e, pid, m) {
     const outro = proximo(e.js, pid), alvo = e.segredo[outro];
+    if (m.limpa) { e.baixos[pid] = []; return; }
     if (m.vira !== undefined) {
       if (!inteiro(m.vira, N)) erro('Carta inválida.');
       const b = e.baixos[pid], k = b.indexOf(m.vira);
@@ -81,6 +82,7 @@ export default {
         const b = v.baixos.includes(i);
         return `<button class="carta ${b ? 'baixa' : ''}" data-k="b${i}" ${v.fim ? 'aria-disabled="true"' : `data-m="${jm(modo ? { palpite: i } : { vira: i })}"`} aria-pressed="${b}"><span>${em}</span>${nome}</button>`;
       }).join('')}</div>
+      ${!v.auto && v.baixos.length && !v.fim ? `<div class="linha"><button class="discreto" data-m="${jm({ limpa: 1 })}">Limpar tudo (levantar as cartas)</button></div>` : ''}
       ${ctx.minhaVez ? `<div class="linha"><button class="bt ${modo ? 'claro' : ''}" data-a="palpite">${modo ? 'Voltar às perguntas' : 'Dar palpite'}</button></div>
         ${modo ? '<p class="dica">Toque no bicho que você acha que é.</p>' : `<div class="perguntas">${Object.entries(PERGS).map(([q, t]) => {
           const f = v.feitas.find((x) => x.q === q);

@@ -1,6 +1,8 @@
 import { JOGOS, ORDEM } from './jogos/lista.js';
 import { Convidado, Dono, MAX_GENTE } from './sala.js';
-import { desenho } from './desenhos.js';
+import { desenho, cena } from './desenhos.js';
+import { FICHA, TIPOS } from './catalogo.js';
+import { monta } from './monta.js';
 import { AVATARES, REACOES, acaso, esc, lista } from './util.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -123,6 +125,7 @@ function desenhaRecado(titulo, texto, cod) {
 }
 function sai() { fechaSala(); casa(); }
 function casa() { if (location.hash) history.replaceState(null, '', location.pathname + location.search); desenhaCasa(); }
+const tipoDoHash = () => TIPOS.find((t) => location.hash === '#tipo=' + t.id);
 const codigoDoHash = () => /^#sala=([A-Za-z]{5})$/.exec(location.hash)?.[1].toUpperCase();
 async function rota() {
   const cod = codigoDoHash(), salvo = guarda.ler('quintal-dono', sessionStorage);
@@ -135,6 +138,7 @@ async function rota() {
   if (salvo && JOGOS[salvo.jogo] && (location.hash === '#mesa' || (cod && salvo.cod === cod))) { soltaDono = await segura('quintal-dono'); liga(new Dono(null, null, { salvo, guardar: !!soltaDono })); return sala.mudou(); }
   if (cod && perfil && guarda.ler('quintal-turma')?.cod === cod && (soltaDono = await segura('quintal-dono'))) return abreMesa(); // o link da própria turma
   if (cod) return entra(cod);
+  if (tipoDoHash()) { desenhaTipo(tipoDoHash()); return scrollTo(0, 0); }
   casa();
 }
 addEventListener('hashchange', rota);
@@ -164,19 +168,26 @@ function desenhaCasa() {
     visita && `<p><span>Sala de <b>${esc(visita.dono)}</b></span> <button class="bt" data-g="visita" data-x="${esc(visita.cod)}">Voltar para a sala</button></p>`,
     turma && `<p><span>${gente.length ? `Sua turma: <b>${esc(lista(gente.map((j) => j.nome)))}</b>` : `Sua sala <b>${esc(turma.cod)}</b>`}${turma.placar.jogadas ? `, ${turma.placar.jogadas} partida${turma.placar.jogadas > 1 ? 's' : ''} no placar` : ''}</span> <button class="bt" data-g="turma">Abrir a sala</button><button class="discreto" data-g="esquecer">Esquecer esta turma</button></p>`,
   ].filter(Boolean);
-  // celular: fileiras de 1 e 2 casas; computador: colunas de 1, 2, 3 e 2 casas
-  const monta = (padrao) => { const r = []; for (let i = 0, k = 1; i < ORDEM.length; k++) { const n = Math.min(padrao[(k - 1) % padrao.length], ORDEM.length - i); for (let j = 0; j < n; j++, i++) r.push([k, n, j]); } return r; };
-  const cel = monta([1, 2]), pc = monta([1, 2, 3, 2]);
-  const casas = ORDEM.map((G, i) => [G, `--k:${cel[i][0]};--p:${cel[i][1] === 1 ? 2 : 1 + cel[i][2] * 2};--dk:${pc[i][0]};--dp:${4 - pc[i][1] + pc[i][2] * 2}`, i + 1]);
-  const ceu = `--k:${cel.at(-1)[0] + 1};--dk:${pc.at(-1)[0] + 1}`;
   app.innerHTML = `<header class="topo"><div><h1>Quintal</h1><p>Escolha um jogo, mande o link e chame todo mundo.</p></div>
       <div class="entrada"><form data-s="codigo"><label for="cod">Já tem sala?</label><input id="cod" name="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código" required pattern="[A-Za-z]{5}" title="As cinco letras do código"><button class="bt">Entrar</button></form>
       ${perfil ? `<button class="eu" data-g="perfil"><span>${esc(perfil.avatar)}</span>${esc(perfil.nome)}<small>trocar</small></button>` : ''}</div></header>
     ${cartoes.length ? `<section class="voltar papel">${cartoes.join('')}</section>` : ''}
-    <main class="amarelinha">${casas.map(([G, pos, n]) => `<button class="casa" style="${pos};--cor:${G.cor}" data-g="abrir" data-x="${G.id}">
-      <i class="num" aria-hidden="true">${n}</i>${desenho(G.id)}<b>${G.nome}</b><small>${G.min === G.max ? `${G.min} pessoas` : `${G.min} a ${G.max} pessoas`}</small>${ultimo === G.id ? '<svg class="pedrinha" viewBox="0 0 40 30" role="img" aria-label="Último jogo"><path d="M5 20C3 9 13 3 22 4s16 7 14 16-27 11-31 0z"/><path d="M13 11c3-3 7-3 10-2"/></svg>' : ''}</button>`).join('')}
-      <div class="ceu" style="${ceu}"><b>Céu</b><small>O próximo jogo é você quem pede</small></div></main>
-    <footer class="rodape">Faltou gente? O computador joga junto em todos os jogos.</footer>`;
+    <main class="amarelinha">${TIPOS.map((t, i) => `<button class="casa p${i}" style="--cor:${t.cor}" data-g="tipo" data-x="${t.id}"><i class="num" aria-hidden="true">${i + 1}</i>${cena(t.id)}<b>${t.nome}</b><small>${t.jogos.length} jogos</small>${t.jogos.includes(ultimo) ? '<svg class="pedrinha" viewBox="0 0 40 30" role="img" aria-label="Você jogou aqui por último"><path d="M5 20C3 9 13 3 22 4s16 7 14 16-27 11-31 0z"/><path d="M13 11c3-3 7-3 10-2"/></svg>' : ''}</button>`).join('')}
+      <button class="ceu" data-g="surpresa"><b>Céu</b><small>Não sabe o que jogar?<br><u>Sortear um jogo</u></small></button></main>
+    <footer class="rodape">${ORDEM.length} jogos. Faltou gente? O computador completa a roda em quase todos.</footer>`;
+}
+// Página de um tipo: cada jogo com o que exercita, para quem é e como se joga
+function desenhaTipo(t) {
+  const i = TIPOS.indexOf(t);
+  app.innerHTML = `<header class="topo tipo" style="--cor:${t.cor}"><button class="volta" data-g="casa">Todos os tipos</button><div class="tituloT">${cena(t.id)}<div><h1>${t.nome}</h1><p>${t.frase}</p></div></div></header>
+    <main class="fichas">${t.jogos.map((id) => {
+      const G = JOGOS[id], [idade, tempo, treina] = FICHA[id];
+      return `<article class="papel ficha"><div class="capa" style="--cor:${G.cor}">${desenho(id)}</div><div class="corpo"><h2>${G.nome}</h2><p>${G.resumo}</p>
+        <dl><div><dt>Exercita</dt><dd>${treina}</dd></div><div><dt>Idade</dt><dd>${idade}</dd></div><div><dt>Pessoas</dt><dd>${G.min === G.max ? G.min : `${G.min} a ${G.max}`}</dd></div><div><dt>Duração</dt><dd>${tempo}</dd></div></dl>
+        <div class="acoesF"><button class="bt" data-g="abrir" data-x="${id}">Jogar</button><button class="discreto" data-g="ficha" data-x="${id}" data-k="f${id}" aria-expanded="false" aria-controls="regras-${id}">Como se joga</button></div>
+        <ul class="passos" id="regras-${id}" hidden>${G.regras.map((r) => `<li>${r}</li>`).join('')}</ul></div></article>`;
+    }).join('')}</main>
+    <nav class="outrosT" aria-label="Outros tipos">${TIPOS.filter((x) => x !== t).map((x) => `<button data-g="tipo" data-x="${x.id}" style="--cor:${x.cor}">${x.nome}</button>`).join('')}</nav>`;
 }
 const jogador = (id) => foto.jogs.find((j) => j.id === id) || { id, nome: 'Alguém', avatar: '👤', cor: '#888' };
 const varios = () => sala.souDono && foto.quem.filter((p) => sala.daqui(p)).length > 1;
@@ -214,7 +225,7 @@ const euMesmo = () => (sala.souDono ? 'p1' : foto.eu);
 // Todos os jogos: quem criou a sala escolhe, os outros sugerem.
 function grade() {
   const quem = (id) => Object.entries(foto.sug).filter(([, x]) => x === id).map(([p]) => esc(jogador(p).avatar)).join('');
-  return `<section class="escolha">${ORDEM.map((g) => `<button data-g="${sala.souDono ? 'jogo' : 'sugerir'}" data-x="${g.id}" data-k="e${g.id}" style="--cor:${g.cor}" ${g.id === (sala.souDono ? foto.jogo : foto.sug[foto.eu]) ? 'aria-current="true"' : ''}>${desenho(g.id)}<span>${g.nome}</span><em>${quem(g.id)}</em></button>`).join('')}</section>`;
+  return `<section class="porTipo">${TIPOS.map((t) => `<h3>${t.nome}</h3><div class="escolha">${t.jogos.map((id) => JOGOS[id]).map((g) => `<button data-g="${sala.souDono ? 'jogo' : 'sugerir'}" data-x="${g.id}" data-k="e${g.id}" style="--cor:${g.cor}" ${g.id === (sala.souDono ? foto.jogo : foto.sug[foto.eu]) ? 'aria-current="true"' : ''}>${desenho(g.id)}<span>${g.nome}</span><em>${quem(g.id)}</em></button>`).join('')}</div>`).join('')}</section>`;
 }
 function sugestoes() {
   const s = Object.entries(foto.sug);
@@ -244,9 +255,9 @@ function telaLobby() {
     <div class="colunas"><section class="papel turma"><h2>Quem joga</h2><ul>${js.map((j) => `<li class="${j.on ? '' : 'caiu'}"><span class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</span><b>${esc(j.nome)}</b><small>${j.id === foto.eu ? 'você' : j.on ? (j.tipo === 'local' && !G.aparelho ? 'este jogo pede um aparelho por pessoa' : status[j.tipo]) : 'fora do ar'}</small>${dono && j.id !== 'p1' ? `<button data-g="remover" data-x="${j.id}" aria-label="Tirar ${esc(j.nome)}">Tirar</button>` : ''}</li>`).join('')}</ul>
       ${dono && js.length < MAX_GENTE ? `<div class="linha"><button class="bt claro" data-g="pc">Pôr um robô</button>${G.aparelho ? '<button class="bt claro" data-g="local">Pôr alguém neste aparelho</button>' : ''}</div>` : ''}
       ${jogam > G.max ? `<p class="miudo">Jogam ${G.max} por vez. Os outros assistem e entram na próxima.</p>` : ''}</section>
-    <section class="papel ajustes"><h2>Como vai ser</h2>${(G.opcoes || []).filter((o) => !o.soComPc || temPc).map((o) => `<fieldset ${dono ? '' : 'disabled'}><legend>${o.nome}</legend><div>${o.valores.map(([v, t]) => `<label><input type="radio" name="${o.id}" data-op="${o.id}" data-k="o${o.id}${v}" value='${JSON.stringify(v)}' ${foto.op[o.id] === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>${o.ajuda ? `<p class="miudo">${o.ajuda}</p>` : ''}</fieldset>`).join('')}</section></div>
+    <section class="papel ajustes"><h2>Como vai ser</h2>${(G.opcoes || []).filter((o) => (!o.soComPc || (temPc && !G.semPc)) && (!o.so || o.so(foto.op))).map((o) => o.tipo === 'texto' ? `<label class="texto">${o.nome}${dono ? `<textarea data-op="${o.id}" data-k="o${o.id}" rows="6" placeholder="Pergunta; certa; errada; errada; errada">${esc(foto.op[o.id])}</textarea>` : '<small>Escritas por quem criou a sala.</small>'}<small>${o.ajuda}</small></label>` : `<fieldset ${dono ? '' : 'disabled'}><legend>${o.nome}</legend><div>${o.valores.map(([v, t]) => `<label><input type="radio" name="${o.id}" data-op="${o.id}" data-k="o${o.id}${v}" value='${JSON.stringify(v)}' ${foto.op[o.id] === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>${o.ajuda ? `<p class="miudo">${o.ajuda}</p>` : ''}</fieldset>`).join('')}</section></div>
     ${painelPlacar()}
-    <div class="comeca">${dono ? `<button class="bt grande" data-g="iniciar">${falta ? (falta === 1 ? 'Jogar contra o computador' : `Começar com ${falta} robôs`) : 'Começar'}</button>` : `<p class="tema">Esperando ${esc(jogador('p1').nome)} começar…</p>`}</div></main>`;
+    <div class="comeca">${dono ? `<button class="bt grande" data-g="iniciar">${falta && G.semPc ? 'Convide mais alguém' : falta ? (falta === 1 ? 'Jogar contra o computador' : `Começar com ${falta} robôs`) : 'Começar'}</button>` : `<p class="tema">Esperando ${esc(jogador('p1').nome)} começar…</p>`}</div></main>`;
 }
 function telaJogo(novo) {
   const G = JOGOS[foto.jogo], ctx = contexto(novo), v = visaoAgora(), pts = G.pontos?.(v), dono = sala.souDono;
@@ -275,12 +286,11 @@ function telaJogo(novo) {
 function desenha(novo = false) {
   if (!sala) return;
   if (!foto) { app.innerHTML = `<main class="recado"><h1>${estado || 'Entrando na sala…'}</h1><p>Isso leva alguns segundos.</p><button class="bt claro" data-g="sair">Cancelar</button></main>`; return; }
-  // guarda foco e o que estava sendo digitado
-  const foco = document.activeElement?.dataset?.k, textos = {};
-  app.querySelectorAll('.mesa input[data-k]').forEach((x) => { textos[x.dataset.k] = [x.value, x.selectionStart]; });
-  app.innerHTML = foto.fase === 'jogo' ? telaJogo(novo) : telaLobby();
-  for (const k in textos) { const x = $(`.mesa input[data-k="${k}"]`); if (x) x.value = textos[k][0]; }
-  if (foco) { const x = $(`[data-k="${CSS.escape(foco)}"]`); if (x && !x.disabled) { x.focus({ preventScroll: true }); if (textos[foco]) x.setSelectionRange(textos[foco][1], textos[foco][1]); } }
+  // monta() só troca o que mudou: não perde o foco nem o que está sendo digitado
+  const foco = document.activeElement?.dataset?.k;
+  monta(app, foto.fase === 'jogo' ? telaJogo(novo) : telaLobby());
+  if (foto.fase === 'jogo') JOGOS[foto.jogo].pinta?.(app, visaoAgora(), contexto(false));
+  if (foco && document.activeElement?.dataset?.k !== foco) { const x = $(`[data-k="${CSS.escape(foco)}"]`); if (x && !x.disabled) { x.focus({ preventScroll: true });  } else document.activeElement?.blur?.(); }
   app.querySelectorAll('[data-conta]').forEach((x) => { x.ate = Date.now() + +x.dataset.conta; });
   contar();
 }
@@ -289,7 +299,8 @@ setInterval(contar, 500);
 
 // ---------- cliques ----------
 const GERAL = {
-  abrir: (x) => abreMesa(x), casa, denovo: (x) => { location.hash = 'sala=' + x; if (!sala) entra(x); },
+  abrir: (x) => abreMesa(x), casa, tipo: (x) => { location.hash = 'tipo=' + x; }, ficha(x) { const d = $(`#regras-${x}`), b = $(`[data-k="f${x}"]`); d.hidden = !d.hidden; b.setAttribute('aria-expanded', !d.hidden); }, denovo: (x) => { location.hash = 'sala=' + x; if (!sala) entra(x); },
+  surpresa() { const gs = ORDEM.filter((g) => !g.semPc); abreMesa(gs[acaso(gs.length)].id); },
   async perfil() { await pedePerfil(); desenhaCasa(); },
   sair() { if (!foto || confirm(perguntaSair())) sai(); },
   turma: () => abreMesa(), visita: (x) => { location.hash = 'sala=' + x; },
@@ -318,7 +329,7 @@ const GERAL = {
 };
 app.addEventListener('click', (ev) => {
   const b = ev.target.closest('button');
-  if (!b || b.disabled || b.type === 'submit' && b.form) return;
+  if (!b || b.disabled || (b.type === 'submit' && b.form)) return;
   const { g, m, a, x } = b.dataset;
   if (g) return GERAL[g](x);
   if (!foto || foto.fim || b.getAttribute('aria-disabled') === 'true') return;
@@ -329,11 +340,12 @@ app.addEventListener('submit', (ev) => {
   ev.preventDefault();
   const f = ev.target, dados = Object.fromEntries(new FormData(f));
   if (f.dataset.s === 'codigo') { location.hash = 'sala=' + dados.cod.toUpperCase(); return; }
-  if (f.dataset.f) { f.querySelectorAll('input').forEach((i) => { i.value = ''; i.blur(); }); JOGOS[foto.jogo].acoes[f.dataset.f](contexto(false), dados, visaoAgora()); }
+  if (f.dataset.f) { if (!f.dataset.guarda) f.querySelectorAll('input').forEach((i) => { i.value = ''; }); JOGOS[foto.jogo].acoes[f.dataset.f](contexto(false), dados, visaoAgora()); }
 });
-app.addEventListener('change', (ev) => { const { op } = ev.target.dataset; if (op && sala?.souDono) sala.opcao(op, JSON.parse(ev.target.value)); });
+app.addEventListener('change', (ev) => { const { op } = ev.target.dataset; if (op && sala?.souDono) { const x = ev.target.value; if (ev.target.tagName === 'TEXTAREA') { guarda.por('quintal-perguntas', x.slice(0, 20000)); sala.opcao(op, x.slice(0, 20000)); } else { sala.opcao(op, JSON.parse(x)); if (x === '"minhas"' && !foto.op.minhas) sala.opcao('minhas', guarda.ler('quintal-perguntas') || ''); } } });
+app.addEventListener('input', (ev) => { if (foto?.fase === 'jogo' && ev.target.closest('.mesa')) JOGOS[foto.jogo].digita?.(contexto(false), ev.target); });
 addEventListener('keydown', (ev) => {
-  if (!foto?.v || foto.fim || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest('input,dialog')) return;
+  if (!foto?.v || foto.fim || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest('input,textarea,dialog')) return;
   if (JOGOS[foto.jogo].tecla?.(contexto(false), visaoAgora(), ev.key)) ev.preventDefault();
 });
 
