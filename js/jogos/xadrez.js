@@ -1,0 +1,202 @@
+import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js';
+
+// Casas 0..63 a partir de a8. Peças: 1 peão, 2 cavalo, 3 bispo, 4 torre, 5 dama, 6 rei; pretas negativas.
+const CAV = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+const RETA = [[1, 0], [-1, 0], [0, 1], [0, -1]], DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]], TODAS = [...RETA, ...DIAG];
+const NOMES = ['', 'peão', 'cavalo', 'bispo', 'torre', 'dama', 'rei'];
+const s = Math.sign, dentro = (l, c) => l >= 0 && l < 8 && c >= 0 && c < 8;
+const casa = (i) => 'abcdefgh'[i & 7] + (8 - (i >> 3));
+const FILA = [4, 2, 3, 5, 6, 3, 2, 4];
+export const inicio = () => ({ b: [...FILA.map((x) => -x), ...Array(8).fill(-1), ...Array(32).fill(0), ...Array(8).fill(1), ...FILA], v: 1, r: 15, ep: -1 });
+
+export function atacada(b, i, por) {
+  const l = i >> 3, c = i & 7;
+  for (const dc of [-1, 1]) if (dentro(l + por, c + dc) && b[(l + por) * 8 + c + dc] === por) return true;
+  for (const [dl, dc] of CAV) if (dentro(l + dl, c + dc) && b[(l + dl) * 8 + c + dc] === 2 * por) return true;
+  for (let k = 0; k < 8; k++) {
+    const [dl, dc] = TODAS[k], reta = k < 4;
+    for (let n = 1, y = l + dl, x = c + dc; dentro(y, x); n++, y += dl, x += dc) {
+      const p = b[y * 8 + x] * por;
+      if (!p) continue;
+      if (p === 5 || p === (reta ? 4 : 3) || (p === 6 && n === 1)) return true;
+      break;
+    }
+  }
+  return false;
+}
+export const emXeque = (p, lado = p.v) => atacada(p.b, p.b.indexOf(6 * lado), -lado);
+export function faz(p, [de, para, pr]) {
+  const b = p.b.slice(), x = b[de], v = p.v, t = Math.abs(x);
+  let { r } = p, ep = -1;
+  b[para] = x; b[de] = 0;
+  if (t === 1) {
+    if (para === p.ep) b[para + 8 * v] = 0;
+    if (Math.abs(para - de) === 16) ep = (para + de) / 2;
+    if (para < 8 || para > 55) b[para] = (pr || 5) * v;
+  }
+  if (t === 6) {
+    if (para - de === 2) { b[para - 1] = b[para + 1]; b[para + 1] = 0; }
+    if (de - para === 2) { b[para + 1] = b[para - 2]; b[para - 2] = 0; }
+    r &= v === 1 ? ~3 : ~12;
+  }
+  for (const q of [de, para]) { if (q === 63) r &= ~1; if (q === 56) r &= ~2; if (q === 7) r &= ~4; if (q === 0) r &= ~8; }
+  return { b, v: -v, r, ep };
+}
+export function lances(p, soCaptura = false) {
+  const { b, v } = p, saida = [];
+  const poe = (de, para, pr) => {
+    const n = faz(p, [de, para, pr]);
+    if (!atacada(n.b, n.b.indexOf(6 * v), -v)) saida.push(pr ? [de, para, pr] : [de, para]);
+  };
+  const peao = (de, para) => { if (para < 8 || para > 55) for (const pr of soCaptura ? [5] : [5, 4, 3, 2]) poe(de, para, pr); else poe(de, para); };
+  for (let i = 0; i < 64; i++) {
+    const t = b[i] * v;
+    if (t <= 0) continue;
+    const l = i >> 3, c = i & 7;
+    if (t === 1) {
+      const f = i - 8 * v;
+      if (!b[f] && (!soCaptura || f < 8 || f > 55)) { peao(i, f); if (!soCaptura && l === (v === 1 ? 6 : 1) && !b[f - 8 * v]) poe(i, f - 8 * v); }
+      for (const dc of [-1, 1]) if (dentro(l - v, c + dc)) { const q = f + dc; if (s(b[q]) === -v || q === p.ep) peao(i, q); }
+    } else if (t === 2 || t === 6) {
+      for (const [dl, dc] of t === 2 ? CAV : TODAS) if (dentro(l + dl, c + dc)) { const q = (l + dl) * 8 + c + dc; if (s(b[q]) !== v && (!soCaptura || b[q])) poe(i, q); }
+      if (t === 6 && !soCaptura && (p.r & (v === 1 ? 3 : 12)) && !atacada(b, i, -v)) {
+        if (p.r & (v === 1 ? 1 : 4) && !b[i + 1] && !b[i + 2] && !atacada(b, i + 1, -v)) poe(i, i + 2);
+        if (p.r & (v === 1 ? 2 : 8) && !b[i - 1] && !b[i - 2] && !b[i - 3] && !atacada(b, i - 1, -v)) poe(i, i - 2);
+      }
+    } else for (const [dl, dc] of t === 3 ? DIAG : t === 4 ? RETA : TODAS) {
+      for (let y = l + dl, x = c + dc; dentro(y, x); y += dl, x += dc) {
+        const q = y * 8 + x;
+        if (s(b[q]) === v) break;
+        if (!soCaptura || b[q]) poe(i, q);
+        if (b[q]) break;
+      }
+    }
+  }
+  return saida;
+}
+const VALOR = [0, 100, 320, 330, 500, 900, 0];
+export function avalia({ b, v }) {
+  let n = 0, pesadas = 0;
+  for (let i = 0; i < 64; i++) { const t = Math.abs(b[i]); if (t > 1 && t < 6) pesadas += VALOR[t]; }
+  for (let i = 0; i < 64; i++) {
+    const p = b[i];
+    if (!p) continue;
+    const t = Math.abs(p), lado = s(p), l = lado === 1 ? 7 - (i >> 3) : i >> 3, c = i & 7;
+    const centro = 3.5 - Math.max(Math.abs(l - 3.5), Math.abs(c - 3.5));
+    let x = VALOR[t];
+    if (t === 1) x += l * 5 + (l > 4 ? (l - 4) * 15 : 0) + (c > 2 && c < 5 ? l * 5 : 0);
+    else if (t === 2) x += centro * 14 - 20;
+    else if (t === 3) x += centro * 7 - (l === 0 ? 10 : 0);
+    else if (t === 4) x += l === 6 ? 20 : 0;
+    else if (t === 5) x += centro * 3;
+    else x += pesadas > 2600 ? (l === 0 ? 10 : -25 * l) + (c > 5 || c < 3 ? 22 : 0) : centro * 12;
+    n += x * lado;
+  }
+  return n * v;
+}
+let fimDoTempo = 0, nos = 0; class Tempo extends Error {}
+const ordena = (p, ls) => ls.sort((a, b) => Math.abs(p.b[b[1]]) * 10 - Math.abs(p.b[b[0]]) + (b[2] || 0) * 9 - (Math.abs(p.b[a[1]]) * 10 - Math.abs(p.b[a[0]]) + (a[2] || 0) * 9));
+function calma(p, alfa, beta, prof = 0) {
+  if ((++nos & 255) === 0 && Date.now() > fimDoTempo) throw new Tempo();
+  const v = avalia(p);
+  if (v >= beta || prof > 5) return v;
+  if (v > alfa) alfa = v;
+  for (const m of ordena(p, lances(p, true))) { const x = -calma(faz(p, m), -beta, -alfa, prof + 1); if (x > alfa) alfa = x; if (alfa >= beta) break; }
+  return alfa;
+}
+function busca(p, prof, alfa, beta) {
+  if (prof <= 0) return calma(p, alfa, beta);
+  const ls = lances(p);
+  if (!ls.length) return emXeque(p) ? -20000 - prof : 0;
+  for (const m of ordena(p, ls)) { const x = -busca(faz(p, m), prof - 1, -beta, -alfa); if (x > alfa) alfa = x; if (alfa >= beta) break; }
+  return alfa;
+}
+const chave = (p) => p.b.join('') + p.v + '.' + p.r + '.' + p.ep;
+function pensa(p, hist, nivel, ms) {
+  let ls = lances(p).sort(() => Math.random() - 0.5), melhor = ls[0], nota = 0;
+  if (nivel === 'facil' && Math.random() < 0.35) return { m: melhor, nota: 0 };
+  fimDoTempo = Date.now() + ms; nos = 0;
+  try {
+    for (let prof = 1; prof <= { facil: 1, medio: 2, dificil: 6 }[nivel]; prof++) {
+      const notas = []; let alfa = -1e9;
+      for (const m of ls) {
+        const n = faz(p, m), rep = hist[chave(n)] ? 60 : 0;
+        const x = -busca(n, prof - 1, -1e9, -(alfa - 1)) - rep;
+        notas.push([m, x]); if (x > alfa) alfa = x;
+      }
+      notas.sort((a, b) => b[1] - a[1]); ls = notas.map((n) => n[0]); [melhor, nota] = notas[0];
+      if (Math.abs(nota) > 15000) break;
+    }
+  } catch (err) { if (!(err instanceof Tempo)) throw err; }
+  return { m: melhor, nota };
+}
+const semForca = (b) => { const r = b.filter((x) => x && Math.abs(x) !== 6).map(Math.abs); return !r.length || (r.length === 1 && (r[0] === 2 || r[0] === 3)); };
+
+const F = {
+  1: '<circle cx="22.500" cy="14" r="6"/><path d="M15 36l4-15h7l4 15z"/>',
+  2: '<path d="M14 36c0-9 8-10 7-16-3 3-6 3-8 6-3 1-5-1-4-4 2-5 5-8 8-11l1-5 5 4c8 2 11 11 10 26z"/><circle class="olho" cx="19" cy="15" r="1.300"/>',
+  3: '<circle cx="22.500" cy="7" r="2.800"/><path d="M22.500 10c7 5 9 10 7 15l-3 4 2 7h-12l2-7-3-4c-2-5 0-10 7-15z"/><path class="risco" d="M22.500 15v8M18.500 19h8"/>',
+  4: '<path d="M12 8h5v4h3V8h5v4h3V8h5v9l-4 3v10l3 6H13l3-6V20l-4-3z"/>',
+  5: '<path d="M9 13l6 11 1-14 6.500 12L29 10l1 14 6-11-5 23H14z"/><circle cx="9" cy="12" r="2.300"/><circle cx="16" cy="8.500" r="2.300"/><circle cx="29" cy="8.500" r="2.300"/><circle cx="36" cy="12" r="2.300"/>',
+  6: '<path class="risco" d="M22.500 3v9M18.500 7h8"/><path d="M22.500 12c4 0 5 4 3 8 5-6 12-1 10 5-1 4-5 6-5 11h-16c0-5-4-7-5-11-2-6 5-11 10-5-2-4-1-8 3-8z"/>',
+};
+const peca = (p) => `<svg class="xp ${p > 0 ? 'branca' : 'preta'}" viewBox="0 0 45 45">${F[Math.abs(p)]}<path d="M10 36h25v5H10z"/></svg>`;
+
+export default {
+  id: 'xadrez', nome: 'Xadrez', cor: '#E8C9A0', min: 2, max: 2, aparelho: true, empate: true,
+  resumo: 'O clássico, com roque, en passant e promoção. Dá para oferecer empate.',
+  regras: ['As brancas começam. Quem começa muda a cada partida.', 'Toque numa peça para ver aonde ela pode ir.', 'Roque: mova o rei duas casas para o lado da torre.', 'Peão que chega ao fim vira dama, torre, bispo ou cavalo.', 'Empata por afogamento, falta de peças para o mate, posição repetida três vezes, 50 lances sem captura nem peão, ou acordo.'],
+  opcoes: [NIVEL],
+  criar: (js) => ({ js, p: inicio(), meio: 0, hist: {}, ult: null, atual: js[0], n: 0 }),
+  vez: (e) => [e.atual],
+  jogar(e, pid, { m }) {
+    if (!Array.isArray(m) || !inteiro(m[0], 64) || !inteiro(m[1], 64)) erro('Jogada inválida.');
+    const l = lances(e.p).find((x) => x[0] === m[0] && x[1] === m[1] && (x[2] || 0) === (m[2] || 0));
+    if (!l) erro(emXeque(e.p) ? 'Seu rei está em xeque: proteja-o.' : 'Essa peça não pode ir para aí.');
+    const come = e.p.b[l[1]] || l[1] === e.p.ep, peao = Math.abs(e.p.b[l[0]]) === 1;
+    e.p = faz(e.p, l); e.ult = l; e.n++;
+    if (come || peao) { e.meio = 0; e.hist = {}; } else e.meio++;
+    const k = chave(e.p); e.hist[k] = (e.hist[k] || 0) + 1;
+    const outro = e.js.find((x) => x !== pid);
+    e.xeque = emXeque(e.p);
+    if (!lances(e.p).length) e.fim = e.xeque ? { venceu: [pid], texto: 'Xeque-mate!', comNome: true } : { venceu: [], texto: 'Empate: rei afogado.' };
+    else if (semForca(e.p.b)) e.fim = { venceu: [], texto: 'Empate: não há peças para dar mate.' };
+    else if (e.hist[k] >= 3) e.fim = { venceu: [], texto: 'Empate: posição repetida três vezes.' };
+    else if (e.meio >= 100) e.fim = { venceu: [], texto: 'Empate: 50 lances sem captura nem peão.' };
+    else e.atual = outro;
+  },
+  visao: (e, pid) => ({ js: e.js, b: e.p.b, ult: e.ult, atual: e.atual, xeque: e.xeque, fim: e.fim, lances: !e.fim && pid === e.atual ? lances(e.p) : [] }),
+  bot: (e, pid, nivel, ms = 600) => ({ m: pensa(e.p, e.hist, nivel, ms).m }),
+  aceitaEmpate(e, pid) { const lado = pid === e.js[0] ? 1 : -1, n = avalia(e.p) * e.p.v * lado; return n < -80 || (e.n > 60 && n < 40); },
+  demora: () => 500,
+  status(v, ctx) {
+    if (v.fim) return '';
+    const cor = v.atual === v.js[0] ? 'brancas' : 'pretas';
+    return `${v.xeque ? '<b>Xeque!</b> ' : ''}${ctx.minhaVez && !ctx.varios ? 'Sua vez' : `Vez de ${esc(ctx.nome(v.atual, true))}`} (${cor})`;
+  },
+  desenhar(v, ctx) {
+    const vira = ctx.eu === v.js[1] && !ctx.varios, { sel, promo } = ctx.local;
+    const meus = ctx.minhaVez ? v.lances : [], alvos = new Set(meus.filter((m) => m[0] === sel).map((m) => m[1]));
+    const rei = v.xeque ? v.b.indexOf(6 * (v.atual === v.js[0] ? 1 : -1)) : -1;
+    const conta = (p) => v.b.filter((x) => x === p).length;
+    const perdidas = (lado) => [5, 4, 3, 2, 1].map((t) => peca(t * lado).repeat(Math.max(0, [0, 8, 2, 2, 2, 1][t] - conta(t * lado)))).join('');
+    const cima = vira ? 1 : -1;
+    return `<div class="perdidas">${perdidas(cima)}</div><div class="xadrez">${(vira ? seq(64).reverse() : seq(64)).map((i, k) => {
+      const p = v.b[i], esc2 = ((i >> 3) + (i & 7)) % 2;
+      const cl = [esc2 ? 'e' : 'c', sel === i ? 'sel' : '', alvos.has(i) ? (p ? 'come' : 'alvo') : '', v.ult && (v.ult[0] === i || v.ult[1] === i) ? 'ult' : '', rei === i ? 'xeque' : ''].join(' ');
+      return `<button class="${cl}" data-k="x${i}" data-a="casa" data-x="${i}" ${ctx.minhaVez ? '' : 'aria-disabled="true"'} aria-label="${casa(i)}, ${p ? `${NOMES[Math.abs(p)]} ${p > 0 ? 'branco' : 'preto'}` : 'vazia'}">${k % 8 === 0 ? `<i class="num">${8 - (i >> 3)}</i>` : ''}${k > 55 ? `<i class="let">${'abcdefgh'[i & 7]}</i>` : ''}${p ? peca(p) : ''}</button>`;
+    }).join('')}</div><div class="perdidas">${perdidas(-cima)}</div>
+    ${promo ? `<div class="papel promo"><p>Seu peão vira:</p>${[5, 4, 3, 2].map((t) => `<button data-m="${jm({ m: [...promo, t] })}" aria-label="${NOMES[t]}">${peca(t * (v.atual === v.js[0] ? 1 : -1))}</button>`).join('')}</div>` : ''}`;
+  },
+  acoes: {
+    casa(ctx, x, v) {
+      if (!ctx.minhaVez) return;
+      const i = +x, { sel } = ctx.local, m = v.lances.filter((l) => l[0] === sel && l[1] === i);
+      ctx.local.promo = null;
+      if (m.length > 1) { ctx.local.promo = [sel, i]; return ctx.redesenhar(); }
+      if (m.length) { ctx.local.sel = null; return ctx.jogar({ m: m[0] }); }
+      ctx.local.sel = v.lances.some((l) => l[0] === i) && sel !== i ? i : null;
+      ctx.redesenhar();
+    },
+  },
+};

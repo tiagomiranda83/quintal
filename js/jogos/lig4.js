@@ -46,6 +46,7 @@ function busca(t, C, L, eu, ele, prof, alfa, beta) {
 
 export default {
   id: 'lig4', nome: 'Quatro em linha', cor: '#6FB1FF', min: 2, max: 4, aparelho: true,
+  empate: true,
   resumo: 'Solte as fichas e junte quatro da sua cor. Com 3 ou 4 pessoas o tabuleiro cresce.',
   regras: ['Escolha uma coluna: a ficha cai até o fundo.', 'Ganha quem juntar quatro fichas seguidas, em qualquer direção.', 'Fique de olho em quem joga logo depois de você.'],
   opcoes: [NIVEL],

@@ -25,3 +25,7 @@ export const NIVEL = {
   id: 'nivel', nome: 'Computador', padrao: 'medio', soComPc: true,
   valores: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
 };
+
+// Pintas de dado e dominó num quadrado de 30x30
+const PINTAS = { 0: [], 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+export const pintas = (n, y = 0) => PINTAS[n].map((p) => `<circle cx="${7 + (p % 3) * 8}" cy="${y + 7 + ((p / 3) | 0) * 8}" r="3"/>`).join('');

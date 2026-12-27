@@ -33,6 +33,7 @@ const afundados = (fr, tiros) => fr.filter((cs) => cs.every((x) => tiros[x] === 
 
 export default {
   id: 'naval', nome: 'Batalha naval', cor: '#12B5C9', min: 2, max: 2,
+  empate: true,
   resumo: 'Esconda sua frota e descubra a do outro. Cada um vê só o próprio mar.',
   regras: ['Arrume seus navios: toque num navio e depois na casa para onde ele vai. Tocar de novo no mesmo navio gira.', 'Na sua vez, atire numa casa do mar adversário.', 'Acertou, atira de novo (dá para desligar isso). Ganha quem afundar tudo primeiro.'],
   opcoes: [

@@ -27,7 +27,7 @@ Abrir o `index.html` com dois cliques não funciona: ele precisa estar num servi
 
 ## Acrescentar um jogo
 
-Crie `js/jogos/nome.js` e inclua em `js/jogos/lista.js`. O modelo mais curto é `velha.js`. Cada jogo tem:
+Crie `js/jogos/nome.js` e inclua em `js/jogos/lista.js`. O modelo mais curto é `velha.js`. Com `empate: true`, o jogo ganha os botões de oferecer empate e desistir. Cada jogo tem:
 
 | Parte | Para quê |
 | --- | --- |
@@ -37,8 +37,13 @@ Crie `js/jogos/nome.js` e inclua em `js/jogos/lista.js`. O modelo mais curto é 
 | `visao` | separa o que cada pessoa pode ver |
 | `bot` | escolhe a jogada do computador |
 | `desenhar` | monta a tela |
+| `aceitaEmpate` | opcional: o robô decide se aceita o empate |
 
 O desenho da casa na amarelinha fica em `js/desenhos.js`.
+
+## Sobre os jogos
+
+“Quem comeu o bolo?” segue a ideia do [Murdoku](https://murdoku.com), de Manuel Garand. Os casos daqui são gerados pelo próprio site e cada um tem uma única solução.
 
 ## Bibliotecas incluídas
 

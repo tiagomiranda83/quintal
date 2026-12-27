@@ -164,20 +164,18 @@ function desenhaCasa() {
     visita && `<p><span>Sala de <b>${esc(visita.dono)}</b></span> <button class="bt" data-g="visita" data-x="${esc(visita.cod)}">Voltar para a sala</button></p>`,
     turma && `<p><span>${gente.length ? `Sua turma: <b>${esc(lista(gente.map((j) => j.nome)))}</b>` : `Sua sala <b>${esc(turma.cod)}</b>`}${turma.placar.jogadas ? `, ${turma.placar.jogadas} partida${turma.placar.jogadas > 1 ? 's' : ''} no placar` : ''}</span> <button class="bt" data-g="turma">Abrir a sala</button><button class="discreto" data-g="esquecer">Esquecer esta turma</button></p>`,
   ].filter(Boolean);
-  let k = 1, i = 0; const casas = [];
-  while (i < ORDEM.length) {
-    const dupla = k % 2 === 0 && i + 1 < ORDEM.length;
-    casas.push([ORDEM[i], k, dupla ? 'a' : 'm', i + 1]);
-    if (dupla) casas.push([ORDEM[i + 1], k, 'b', i + 2]);
-    i += dupla ? 2 : 1; k++;
-  }
+  // celular: fileiras de 1 e 2 casas; computador: colunas de 1, 2, 3 e 2 casas
+  const monta = (padrao) => { const r = []; for (let i = 0, k = 1; i < ORDEM.length; k++) { const n = Math.min(padrao[(k - 1) % padrao.length], ORDEM.length - i); for (let j = 0; j < n; j++, i++) r.push([k, n, j]); } return r; };
+  const cel = monta([1, 2]), pc = monta([1, 2, 3, 2]);
+  const casas = ORDEM.map((G, i) => [G, `--k:${cel[i][0]};--p:${cel[i][1] === 1 ? 2 : 1 + cel[i][2] * 2};--dk:${pc[i][0]};--dp:${4 - pc[i][1] + pc[i][2] * 2}`, i + 1]);
+  const ceu = `--k:${cel.at(-1)[0] + 1};--dk:${pc.at(-1)[0] + 1}`;
   app.innerHTML = `<header class="topo"><div><h1>Quintal</h1><p>Escolha um jogo, mande o link e chame todo mundo.</p></div>
       <div class="entrada"><form data-s="codigo"><label for="cod">Já tem sala?</label><input id="cod" name="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código" required pattern="[A-Za-z]{5}" title="As cinco letras do código"><button class="bt">Entrar</button></form>
       ${perfil ? `<button class="eu" data-g="perfil"><span>${esc(perfil.avatar)}</span>${esc(perfil.nome)}<small>trocar</small></button>` : ''}</div></header>
     ${cartoes.length ? `<section class="voltar papel">${cartoes.join('')}</section>` : ''}
-    <main class="amarelinha">${casas.map(([G, col, pos, n]) => `<button class="casa ${pos}" style="--k:${col};--cor:${G.cor}" data-g="abrir" data-x="${G.id}">
+    <main class="amarelinha">${casas.map(([G, pos, n]) => `<button class="casa" style="${pos};--cor:${G.cor}" data-g="abrir" data-x="${G.id}">
       <i class="num" aria-hidden="true">${n}</i>${desenho(G.id)}<b>${G.nome}</b><small>${G.min === G.max ? `${G.min} pessoas` : `${G.min} a ${G.max} pessoas`}</small>${ultimo === G.id ? '<svg class="pedrinha" viewBox="0 0 40 30" role="img" aria-label="Último jogo"><path d="M5 20C3 9 13 3 22 4s16 7 14 16-27 11-31 0z"/><path d="M13 11c3-3 7-3 10-2"/></svg>' : ''}</button>`).join('')}
-      <div class="ceu" style="--k:${k}"><b>Céu</b><small>Próximos: xadrez, dominó, ludo, cartas, polícia e ladrão</small></div></main>
+      <div class="ceu" style="${ceu}"><b>Céu</b><small>O próximo jogo é você quem pede</small></div></main>
     <footer class="rodape">Faltou gente? O computador joga junto em todos os jogos.</footer>`;
 }
 const jogador = (id) => foto.jogs.find((j) => j.id === id) || { id, nome: 'Alguém', avatar: '👤', cor: '#888' };
@@ -186,7 +184,7 @@ const varios = () => sala.souDono && foto.quem.filter((p) => sala.daqui(p)).leng
 function contexto(novo) {
   const minhaVez = foto.vez.includes(foto.eu) && !estado;
   return {
-    eu: foto.eu, minhaVez, novo, local, jog: jogador, avisar,
+    eu: foto.eu, minhaVez, novo, varios: varios(), local, jog: jogador, avisar,
     nome: (p, sempre) => (p === foto.eu && !sempre && !varios() ? 'Você' : jogador(p).nome),
     jogar: (m) => sala.enviar(m), redesenhar: () => desenha(false),
   };
@@ -197,13 +195,20 @@ function barra() {
   return `<header class="barra"><button class="marca-site" data-g="sair" aria-label="Sair da sala">Quintal</button><b>${JOGOS[foto.jogo].nome}</b>
     <span>${foto.rede === 'on' && foto.cod ? `<i class="cod">${foto.cod}</i>` : ''}<button data-g="regras" aria-expanded="${regrasAbertas}">Regras</button><button data-g="som" aria-pressed="${som}">Som ${som ? 'ligado' : 'desligado'}</button><button data-g="sair">Sair</button></span></header>
     ${regrasAbertas ? `<section class="papel regras"><ul>${JOGOS[foto.jogo].regras.map((r) => `<li>${r}</li>`).join('')}</ul></section>` : ''}
-    ${estado ? `<p class="faixa-aviso">${estado}</p>` : ''}${faixaVoto()}`;
+    ${estado ? `<p class="faixa-aviso">${estado}</p>` : ''}${faixaVoto()}${faixaEmpate()}`;
 }
 function faixaVoto() {
   const { voto } = foto;
   if (!voto) return '';
   const voteiSim = voto.sim.includes(euMesmo()), nome = (p) => esc(jogador(p).nome);
   return `<p class="faixa-aviso">${voto.de === euMesmo() ? 'Você pediu' : `${nome(voto.de)} pediu`} para zerar o placar. ${voteiSim ? `Falta a resposta de ${esc(lista(voto.falta.map((p) => jogador(p).nome)))}. <button data-g="votar" data-x="nao">Cancelar</button>` : '<button data-g="votar" data-x="sim">Concordo</button> <button data-g="votar" data-x="nao">Não, manter</button>'}</p>`;
+}
+function faixaEmpate() {
+  const o = foto.oferta;
+  if (!o || foto.fase !== 'jogo') return '';
+  const meu = (p) => (sala.souDono ? sala.daqui(p) : p === foto.eu), p = o.falta.find(meu), nome = (x) => esc(jogador(x).nome);
+  if (p) return `<p class="faixa-aviso">${nome(o.de)} oferece empate. ${varios() ? `${nome(p)}, aceita?` : 'Aceita?'} <button data-g="empatar" data-x="aceita:${p}">Aceitar</button> <button data-g="empatar" data-x="recusa:${p}">Seguir jogando</button></p>`;
+  return `<p class="faixa-aviso">${meu(o.de) ? 'Empate oferecido' : `${nome(o.de)} ofereceu empate`}. Falta a resposta de ${esc(lista(o.falta.map((x) => jogador(x).nome)))}.</p>`;
 }
 const euMesmo = () => (sala.souDono ? 'p1' : foto.eu);
 // Todos os jogos: quem criou a sala escolhe, os outros sugerem.
@@ -219,7 +224,7 @@ function painelPlacar() {
   const { placar } = foto, js = foto.jogs.filter((j) => j.tipo !== 'pc').sort((a, b) => b.pts - a.pts);
   if (!placar.jogadas) return '<section class="papel quadro"><h2>Placar da turma</h2><p class="miudo">Começa na primeira partida com duas pessoas ou mais e fica guardado para os próximos dias.</p></section>';
   return `<section class="papel quadro"><h2>Placar da turma</h2><table><tbody>${js.map((j) => `<tr><td><span class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</span></td><th scope="row">${esc(j.nome)}</th><td>${Object.entries(placar.vit[j.id] || {}).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${JOGOS[g]?.nome || g} ${n}`).join(', ')}</td><td><b>${j.pts}</b></td></tr>`).join('')}</tbody></table>
-    <p class="miudo">${placar.jogadas} partida${placar.jogadas > 1 ? 's' : ''} desde ${new Date(placar.desde).toLocaleDateString('pt-BR')}. ${foto.voto ? '' : '<button class="discreto" data-g="zerar">Zerar placar</button>'}</p></section>`;
+    <p class="miudo">${placar.jogadas} partida${placar.jogadas > 1 ? 's' : ''}${placar.empates ? `, ${placar.empates} empate${placar.empates > 1 ? 's' : ''},` : ''} desde ${new Date(placar.desde).toLocaleDateString('pt-BR')}. ${foto.voto ? '' : '<button class="discreto" data-g="zerar">Zerar placar</button>'}</p></section>`;
 }
 function telaLobby() {
   const G = JOGOS[foto.jogo], dono = sala.souDono, js = foto.jogs, gente = js.filter((j) => j.tipo !== 'pc');
@@ -265,7 +270,7 @@ function telaJogo(novo) {
     <div class="mesa">${G.desenhar(v, ctx)}</div>
     ${joga ? '' : '<p class="dica">Você está assistindo e entra na próxima partida.</p>'}
     <div class="reacoes">${REACOES.map((r) => `<button data-g="reacao" data-x="${r}" aria-label="Reagir com ${r}">${r}</button>`).join('')}</div>
-    ${dono && !foto.fim ? '<p class="linha"><button class="discreto" data-g="parar">Parar esta partida</button></p>' : ''}</main>`;
+    ${foto.fim ? '' : `<p class="linha">${G.empate && joga ? `${foto.oferta ? '' : '<button class="discreto" data-g="ofertar">Oferecer empate</button>'}${foto.quem.length === 2 ? '<button class="discreto" data-g="desistir">Desistir</button>' : ''}` : ''}${dono ? '<button class="discreto" data-g="parar">Parar esta partida</button>' : ''}</p>`}</main>`;
 }
 function desenha(novo = false) {
   if (!sala) return;
@@ -290,6 +295,8 @@ const GERAL = {
   turma: () => abreMesa(), visita: (x) => { location.hash = 'sala=' + x; },
   esquecer() { if (confirm('Esquecer esta turma? O código e o placar guardados neste aparelho serão apagados.')) { localStorage.removeItem('quintal-turma'); desenhaCasa(); } },
   zerar() { if (foto.jogs.filter((j) => j.tipo === 'gente' && j.on).length > 1 || confirm('Zerar o placar da turma?')) sala.pede('zerar'); },
+  ofertar: () => sala.pede('empate', foto.eu), empatar(x) { const [q, p] = x.split(':'); sala.pede(q, p); },
+  desistir() { if (confirm(varios() ? `${jogador(foto.eu).nome} desiste e perde esta partida?` : 'Desistir? A vitória vai para o outro lado.')) sala.pede('desiste', foto.eu); },
   votar: (x) => sala.pede(x), sugerir: (x) => sala.pede('sugere', x), denovoja: () => sala.pede('denovo'),
   codigo() { if (confirm('Trocar o código? O link antigo para de funcionar. Quem está na sala agora continua.')) sala.trocarCodigo(); },
   som() { som = !som; guarda.por('quintal-som', som); toca([660]); desenha(); },

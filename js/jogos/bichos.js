@@ -18,6 +18,7 @@ const restam = (e, pid) => seq(N).filter((i) => !e.baixos[pid].includes(i));
 
 export default {
   id: 'bichos', nome: 'Cara a cara: bichos', cor: '#FF8A1F', min: 2, max: 2,
+  empate: true,
   resumo: 'Cada um tem um bicho secreto. Pergunte, abaixe as cartas e adivinhe.',
   regras: ['Cada pessoa recebe um bicho secreto.', 'Na sua vez, faça uma pergunta. O site responde pelo outro, sem errar.', 'Abaixe as cartas que não combinam com a resposta (ou deixe o site abaixar).', 'Quando tiver certeza, dê o palpite. Se errar, perde a vez.'],
   opcoes: [{ id: 'auto', nome: 'Abaixar as cartas', padrao: false, valores: [[false, 'Eu abaixo'], [true, 'O site abaixa']] }, NIVEL],

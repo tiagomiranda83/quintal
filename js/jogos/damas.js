@@ -88,6 +88,7 @@ const lado = (e, pid) => (pid === e.js[0] ? 1 : -1);
 
 export default {
   id: 'damas', nome: 'Damas', cor: '#FF8477', min: 2, max: 2, aparelho: true,
+  empate: true,
   resumo: 'Regras brasileiras: comer é obrigatório, e a dama anda a diagonal toda.',
   regras: ['As pedras andam uma casa na diagonal, só para a frente.', 'Se der para comer, tem que comer — e pelo caminho que come mais peças. Pedra também come para trás.', 'Chegou à última linha, virou dama. A dama anda e come de longe.', 'Perde quem ficar sem peças ou sem jogada. Vinte lances de cada lado só com damas, sem comer, dá empate.'],
   opcoes: [NIVEL],
@@ -121,8 +122,9 @@ export default {
     const max = Math.max(...notas.map((n) => n[1]));
     return { caminho: sorteia(notas.filter((n) => n[1] === max))[0].caminho };
   },
+  aceitaEmpate(e, pid) { const n = avalia(e.b, lado(e, pid)); return n < -90 || (e.parado > 12 && n < 60); },
   desenhar(v, ctx) {
-    const vira = ctx.eu === v.js[1], cam = ctx.local.cam || [];
+    const vira = ctx.eu === v.js[1] && !ctx.varios, cam = ctx.local.cam || [];
     const possiveis = ctx.minhaVez ? v.lances : [];
     const come = possiveis[0]?.presas.length;
     const seguem = possiveis.filter((m) => cam.every((x, i) => m.caminho[i] === x));

@@ -19,7 +19,7 @@ function opcoesPeer() {
   return {};
 }
 const limpa = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
-const placarNovo = () => ({ vit: {}, jogadas: 0, desde: Date.now() });
+const placarNovo = () => ({ vit: {}, jogadas: 0, empates: 0, desde: Date.now() });
 const opPadrao = (G) => Object.fromEntries((G.opcoes || []).map((o) => [o.id, o.padrao]));
 
 export class Dono {
@@ -38,7 +38,7 @@ export class Dono {
       cod: null, prox: 2, jogo, op: opPadrao(JOGOS[jogo]), fase: 'lobby', partida: 0, e: null, quem: [], fora: [],
       jogs: [{ id: 'p1', token: perfil.token, nome: perfil.nome, avatar: perfil.avatar, cor: CORES[0], tipo: 'gente', on: true, pts: 0 }],
     };
-    this.st = { placar: placarNovo(), voto: null, sug: {}, querem: [], ...this.st };
+    this.st = { placar: placarNovo(), voto: null, sug: {}, querem: [], oferta: null, ofertas: {}, ...this.st };
     if (salvo) this.st.jogs.forEach((j) => { if (j.tipo === 'gente' && j.id !== 'p1') j.on = false; });
     this.batida = setInterval(() => this.pulso(), 500);
     if (this.st.cod) this.abrirRede();
@@ -129,6 +129,7 @@ export class Dono {
   votantes() { return this.st.jogs.filter((j) => j.tipo === 'gente' && j.on).map((j) => j.id); }
   pedir(pid, { q, x }) {
     const { st } = this;
+    if (['empate', 'aceita', 'recusa', 'desiste'].includes(q)) return this.pedirNaPartida(pid, q);
     if (q === 'zerar' && !st.voto && st.placar.jogadas) st.voto = { de: pid, sim: [pid], ate: Date.now() + 60000 };
     else if (q === 'sim' && st.voto) { if (!st.voto.sim.includes(pid)) st.voto.sim.push(pid); }
     else if (q === 'nao' && st.voto) { st.voto = null; this.contar(`${this.jog(pid).nome} prefere manter o placar.`); }
@@ -137,7 +138,33 @@ export class Dono {
     else return;
     this.conferirVoto(Date.now()); this.mudou();
   }
+  // Empate por acordo e desistência, nos jogos em que isso faz sentido
+  pedirNaPartida(pid, q) {
+    const { st, G } = this, { e, quem } = st, nome = (p) => this.jog(p)?.nome;
+    if (st.fase !== 'jogo' || e.fim || !G.empate || !quem.includes(pid)) return;
+    if (q === 'desiste') {
+      if (quem.length !== 2) return;
+      e.fim = { venceu: quem.filter((p) => p !== pid), texto: `${nome(pid)} desistiu.`, comNome: true };
+    } else if (q === 'empate') {
+      if (st.oferta) return;
+      if ((st.ofertas[pid] || 0) >= 3) return this.avisar(pid, 'Você já ofereceu empate três vezes nesta partida.');
+      st.ofertas[pid] = (st.ofertas[pid] || 0) + 1;
+      st.oferta = { de: pid, sim: [pid], ate: Date.now() + 60000 };
+      const pcs = quem.filter((p) => this.jog(p).tipo === 'pc'), so = quem.length - pcs.length === 1;
+      // com mais gente na mesa, os robôs seguem o que as pessoas decidirem
+      for (const p of pcs) {
+        if (so && !G.aceitaEmpate?.(e, p)) { st.oferta = null; this.avisar(pid, `${nome(p)} quer continuar jogando.`); return this.mudou(); }
+        st.oferta.sim.push(p);
+      }
+    } else if (!st.oferta) return;
+    else if (q === 'recusa') { st.oferta = null; this.contar(`${nome(pid)} não aceitou o empate. O jogo segue!`); }
+    else if (!st.oferta.sim.includes(pid)) st.oferta.sim.push(pid);
+    if (st.oferta && quem.every((p) => st.oferta.sim.includes(p))) e.fim = { venceu: [], texto: 'Empate de comum acordo!' };
+    if (e.fim) { st.oferta = null; this.pararRelogios(); }
+    this.mudou();
+  }
   conferirVoto(agora) {
+    if (this.st.oferta && agora > this.st.oferta.ate) { this.st.oferta = null; this.contar('A oferta de empate expirou.'); this.mudou(); }
     const { st } = this;
     if (!st.voto) return;
     if (this.votantes().every((p) => st.voto.sim.includes(p))) {
@@ -205,15 +232,18 @@ export class Dono {
     this.pararRelogios();
     this.st.partida++;
     this.st.e = G.criar([...this.st.quem], this.st.op, Date.now());
-    this.st.fase = 'jogo'; this.st.contado = false; this.st.sug = {}; this.st.querem = [];
+    this.st.fase = 'jogo'; this.st.contado = false; this.st.oferta = null; this.st.ofertas = {}; this.st.sug = {}; this.st.querem = [];
     this.mudou();
   }
   jogar(pid, m) {
     const { e, fase, quem } = this.st, G = this.G;
     if (fase !== 'jogo' || e.fim || !quem.includes(pid) || !m || typeof m !== 'object') return;
     try {
-      if (!G.vez(e).includes(pid) && !G.livre?.(e, pid, m)) throw new Aviso('Espere a sua vez.');
+      const livre = G.livre?.(e, pid, m);
+      if (!G.vez(e).includes(pid) && !livre) throw new Aviso('Espere a sua vez.');
       const aviso = G.jogar(e, pid, m, Date.now(), this.st.op);
+      // jogar em vez de responder vale como recusa
+      if (this.st.oferta && (e.fim || (!livre && pid !== this.st.oferta.de && this.jog(pid).tipo !== 'pc'))) this.st.oferta = null;
       if (aviso) this.avisar(pid, aviso);
       this.mudou();
     } catch (err) {
@@ -256,6 +286,7 @@ export class Dono {
       vez: emJogo && !st.e.fim ? G.vez(st.e) : [],
       fim: (emJogo && st.e.fim) || null,
       v: emJogo ? G.visao(st.e, pid, Date.now()) : null,
+      oferta: st.oferta && { de: st.oferta.de, falta: st.quem.filter((p) => !st.oferta.sim.includes(p)) },
       placar: st.placar, sug: st.sug, querem: st.querem,
       voto: st.voto && { de: st.voto.de, sim: st.voto.sim, falta: this.votantes().filter((p) => !st.voto.sim.includes(p)) },
     };
@@ -277,7 +308,7 @@ export class Dono {
       st.contado = true;
       // partida de uma pessoa só contra robôs não entra no placar da turma
       if (st.quem.filter((p) => this.jog(p)?.tipo !== 'pc').length > 1) {
-        st.placar.jogadas++;
+        st.placar.jogadas++; if (!st.e.fim.venceu.length) st.placar.empates = (st.placar.empates || 0) + 1;
         for (const p of st.e.fim.venceu) { const j = this.jog(p); if (!j || j.tipo === 'pc') continue; j.pts++; const v = (st.placar.vit[p] ||= {}); v[st.jogo] = (v[st.jogo] || 0) + 1; }
       }
       // quem jogou vai para o fim da fila, trocando quem começa
@@ -295,7 +326,8 @@ export class Dono {
   }
   enviar(m) { this.jogar(this.euAgora(), m); }
   reacao(e) { this.reagir('p1', e); }
-  pede(q, x) { this.pedir('p1', { q, x }); }
+  // x diz qual das pessoas deste aparelho está respondendo
+  pede(q, x) { this.pedir(['empate', 'aceita', 'recusa', 'desiste'].includes(q) && this.daqui(x) ? x : 'p1', { q, x }); }
   sair() {
     this.morto = true; clearInterval(this.batida); this.pararRelogios();
     for (const c of Object.values(this.conns)) c.send({ t: 'acabou' });
