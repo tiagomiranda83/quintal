@@ -128,7 +128,7 @@ export default {
     return `${u ? `${esc(ctx.nome(u.pid))} ${u.t}${u.n ? ` e fez ${u.n} pontos` : ''}. ` : ''}${ctx.minhaVez ? 'Sua vez' : `Vez de ${esc(ctx.nome(v.atual))}`}`;
   },
   desenhar(v, ctx) {
-    const { sel } = ctx.local, pt = pontas(v.mesa);
+    const { ponta: sel } = ctx.local, pt = pontas(v.mesa);
     const outros = v.js.filter((p) => p !== ctx.eu).map((p) => `<span>${esc(ctx.nome(p, true))}${v.duplas && v.mao && v.js.indexOf(p) % 2 === v.js.indexOf(ctx.eu) % 2 ? ' (sua dupla)' : ''}: ${v.todas ? (v.todas[p].map((x) => pedra(x, { deitada: true })).join('') || 'bateu!') : `${v.n[p]} pedra${v.n[p] === 1 ? '' : 's'}`}</span>`).join('');
     const nada = ctx.minhaVez && !v.pode.some((l) => l.length);
     return `<div class="faixa domino-outros">${outros}${v.estilo !== 'passa' ? `<span>Monte: ${v.monte}</span>` : ''}</div>
@@ -141,8 +141,8 @@ export default {
   acoes: {
     pega(ctx, x, v) {
       const i = +x, l = v.pode[i], pt = pontas(v.mesa);
-      if (l.length > 1 && pt[0] !== pt[1]) { ctx.local.sel = ctx.local.sel === i ? null : i; return ctx.redesenhar(); }
-      ctx.local.sel = null; ctx.jogar({ i, lado: l[0] });
+      if (l.length > 1 && pt[0] !== pt[1]) { ctx.local.ponta = ctx.local.ponta === i ? null : i; return ctx.redesenhar(); }
+      ctx.local.ponta = null; ctx.jogar({ i, lado: l[0] });
     },
   },
 };

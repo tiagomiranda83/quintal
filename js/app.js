@@ -322,7 +322,7 @@ app.addEventListener('click', (ev) => {
   const { g, m, a, x } = b.dataset;
   if (g) return GERAL[g](x);
   if (!foto || foto.fim || b.getAttribute('aria-disabled') === 'true') return;
-  if (m) return sala.enviar(JSON.parse(m));
+  if (m) { local.promo = local.val = local.ponta = null; if (foto.jogo === 'xadrez') local.sel = null; return sala.enviar(JSON.parse(m)); }
   if (a) JOGOS[foto.jogo].acoes[a](contexto(false), x, visaoAgora());
 });
 app.addEventListener('submit', (ev) => {

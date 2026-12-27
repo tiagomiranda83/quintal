@@ -145,7 +145,7 @@ const peca = (p) => `<svg class="xp ${p > 0 ? 'branca' : 'preta'}" viewBox="0 0 
 export default {
   id: 'xadrez', nome: 'Xadrez', cor: '#E8C9A0', min: 2, max: 2, aparelho: true, empate: true,
   resumo: 'O clássico, com roque, en passant e promoção. Dá para oferecer empate.',
-  regras: ['As brancas começam. Quem começa muda a cada partida.', 'Toque numa peça para ver aonde ela pode ir.', 'Roque: mova o rei duas casas para o lado da torre.', 'Peão que chega ao fim vira dama, torre, bispo ou cavalo.', 'Empata por afogamento, falta de peças para o mate, posição repetida três vezes, 50 lances sem captura nem peão, ou acordo.'],
+  regras: ['As brancas começam. Quem começa muda a cada partida.', 'Toque numa peça para ver aonde ela pode ir.', 'Roque: mova o rei duas casas para o lado da torre.', 'Peão que chega à última fileira, andando ou capturando, é promovido: você escolhe dama, torre, bispo ou cavalo.', 'Empata por afogamento, falta de peças para o mate, posição repetida três vezes, 50 lances sem captura nem peão, ou acordo.'],
   opcoes: [NIVEL],
   criar: (js) => ({ js, p: inicio(), meio: 0, hist: {}, ult: null, atual: js[0], n: 0 }),
   vez: (e) => [e.atual],
@@ -181,14 +181,15 @@ export default {
     const conta = (p) => v.b.filter((x) => x === p).length;
     const perdidas = (lado) => [5, 4, 3, 2, 1].map((t) => peca(t * lado).repeat(Math.max(0, [0, 8, 2, 2, 2, 1][t] - conta(t * lado)))).join('');
     const cima = vira ? 1 : -1;
-    return `<div class="perdidas">${perdidas(cima)}</div><div class="xadrez">${(vira ? seq(64).reverse() : seq(64)).map((i, k) => {
+    return `<div class="perdidas">${perdidas(cima)}</div><div class="tabX"><div class="xadrez">${(vira ? seq(64).reverse() : seq(64)).map((i, k) => {
       const p = v.b[i], esc2 = ((i >> 3) + (i & 7)) % 2;
       const cl = [esc2 ? 'e' : 'c', sel === i ? 'sel' : '', alvos.has(i) ? (p ? 'come' : 'alvo') : '', v.ult && (v.ult[0] === i || v.ult[1] === i) ? 'ult' : '', rei === i ? 'xeque' : ''].join(' ');
       return `<button class="${cl}" data-k="x${i}" data-a="casa" data-x="${i}" ${ctx.minhaVez ? '' : 'aria-disabled="true"'} aria-label="${casa(i)}, ${p ? `${NOMES[Math.abs(p)]} ${p > 0 ? 'branco' : 'preto'}` : 'vazia'}">${k % 8 === 0 ? `<i class="num">${8 - (i >> 3)}</i>` : ''}${k > 55 ? `<i class="let">${'abcdefgh'[i & 7]}</i>` : ''}${p ? peca(p) : ''}</button>`;
-    }).join('')}</div><div class="perdidas">${perdidas(-cima)}</div>
-    ${promo ? `<div class="papel promo"><p>Seu peão vira:</p>${[5, 4, 3, 2].map((t) => `<button data-m="${jm({ m: [...promo, t] })}" aria-label="${NOMES[t]}">${peca(t * (v.atual === v.js[0] ? 1 : -1))}</button>`).join('')}</div>` : ''}`;
+    }).join('')}</div>
+    ${promo && ctx.minhaVez ? `<div class="veu"><div class="papel promo" role="dialog" aria-label="Promoção do peão"><p><b>Promoção!</b> Seu peão vira:</p>${[5, 4, 3, 2].map((t) => `<button data-m="${jm({ m: [...promo, t] })}" aria-label="${NOMES[t]}">${peca(t * (v.atual === v.js[0] ? 1 : -1))}<small>${NOMES[t]}</small></button>`).join('')}<button class="volta" data-a="desfaz">Escolher outro lance</button></div></div>` : ''}</div><div class="perdidas">${perdidas(-cima)}</div>`;
   },
   acoes: {
+    desfaz(ctx) { ctx.local.promo = ctx.local.sel = null; ctx.redesenhar(); },
     casa(ctx, x, v) {
       if (!ctx.minhaVez) return;
       const i = +x, { sel } = ctx.local, m = v.lances.filter((l) => l[0] === sel && l[1] === i);

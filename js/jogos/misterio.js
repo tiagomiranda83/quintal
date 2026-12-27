@@ -83,8 +83,8 @@ const chave = (e, pid) => (e.modo === 'juntos' ? 'todos' : pid);
 const BOLO = ['🎂', 'Bolo'];
 
 export default {
-  id: 'misterio', nome: 'Quem comeu o bolo?', cor: '#C7B6F5', min: 1, max: 8,
-  resumo: 'Mistério no estilo Murdoku: use as pistas, ponha todos no lugar e descubra o culpado.',
+  id: 'misterio', nome: 'Murdoku do bolo', cor: '#C7B6F5', min: 1, max: 8,
+  resumo: 'Quem comeu o bolo? Use as pistas, ponha todos no lugar e descubra o culpado.',
   regras: ['Cada linha e cada coluna tem exatamente uma pessoa, contando o bolo como uma delas.', 'Use as pistas para achar o lugar de cada um. “Ao lado” é encostado, sem ser na diagonal, e no mesmo cômodo.', 'Ninguém fica em cima de planta, televisão e outros móveis. Cadeira e tapete podem.', 'O culpado é quem ficou sozinho com o bolo no mesmo cômodo. Com todos no lugar, acuse!', 'Toque numa casa sem ninguém escolhido para marcar um ✕ e lembrar que ali não pode.', 'Acusação errada custa 10 segundos de espera.'],
   opcoes: [
     { id: 'modo', nome: 'Jeito de jogar', padrao: 'juntos', valores: [['juntos', 'Juntos'], ['corrida', 'Corrida']] },

@@ -43,7 +43,7 @@ O desenho da casa na amarelinha fica em `js/desenhos.js`.
 
 ## Sobre os jogos
 
-“Quem comeu o bolo?” segue a ideia do [Murdoku](https://murdoku.com), de Manuel Garand. Os casos daqui são gerados pelo próprio site e cada um tem uma única solução.
+“Murdoku do bolo” segue a ideia do [Murdoku](https://murdoku.com), de Manuel Garand. Os casos daqui são gerados pelo próprio site e cada um tem uma única solução.
 
 ## Bibliotecas incluídas
 

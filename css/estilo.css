@@ -166,6 +166,8 @@ fieldset input:checked + span { background: var(--piso); border-color: var(--pis
 .perdidas { height: 24px; display: flex; justify-content: center; } .perdidas .xp { width: 21px; margin-right: -5px; }
 .promo { width: fit-content; margin: 12px auto; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; } .promo button { width: 56px; height: 56px; background: #d9c3a0; border-radius: 6px; } .promo .naipe { background: #fff; border: 2px solid #9dbdb0; font-size: 2rem; } .verm { color: #c62f1f; }
 
+.tabX { position: relative; width: var(--lado); margin: auto; } .veu { position: absolute; inset: 0; background: rgba(15, 47, 40, .6); display: grid; place-items: center; z-index: 3; }
+.veu .promo { margin: 8px; max-width: 330px; } .veu p { width: 100%; text-align: center; } .veu .promo button { height: auto; width: 64px; padding: 4px; color: var(--tinta); } .veu .promo small { display: block; line-height: 1.2; font-weight: 700; } .veu .promo .volta { width: 100%; background: none; text-decoration: underline; min-height: 40px; }
 .pedraD { fill: #fffdf6; stroke: #1c2b27; stroke-width: 1.600; display: block; } .pedraD circle { fill: #1c2b27; stroke: none; } .pedraD.h { width: 58px; } .pedraD.v { width: 30px; } .pedraD.nova rect { fill: #ffe9a8; }
 .mesaD { background: var(--piso2); border-radius: 6px; min-height: 150px; padding: 16px 10px; display: flex; flex-wrap: wrap; gap: 6px 2px; align-items: center; justify-content: center; max-width: 860px; margin: auto; }
 .domino-outros span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; } .domino-outros .pedraD { width: 44px; }
