@@ -43,7 +43,7 @@ O desenho da casa na amarelinha fica em `js/desenhos.js`.
 
 ## Sobre os jogos
 
-“Murdoku do bolo” segue a ideia do [Murdoku](https://murdoku.com), de Manuel Garand. Os casos daqui são gerados pelo próprio site e cada um tem uma única solução.
+O jogo 10 segue a ideia do [Murdoku](https://murdoku.com), de Manuel Garand. Os casos daqui são gerados pelo próprio site; cada um tem uma única resposta e sai por dedução.
 
 ## Bibliotecas incluídas
 

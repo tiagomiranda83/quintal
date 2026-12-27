@@ -40,6 +40,8 @@ export class Dono {
     };
     this.st = { placar: placarNovo(), voto: null, sug: {}, querem: [], oferta: null, ofertas: {}, ...this.st };
     if (salvo) this.st.jogs.forEach((j) => { if (j.tipo === 'gente' && j.id !== 'p1') j.on = false; });
+    // partida guardada por uma versão antiga do site: volta para a sala em vez de travar
+    if (this.st.fase === 'jogo') try { this.foto('p1'); } catch { Object.assign(this.st, { fase: 'lobby', e: null, quem: [] }); }
     this.batida = setInterval(() => this.pulso(), 500);
     if (this.st.cod) this.abrirRede();
   }
