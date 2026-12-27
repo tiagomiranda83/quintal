@@ -15,6 +15,8 @@ Abrir o `index.html` com dois cliques não funciona: ele precisa estar num servi
 
 - Quem cria a sala vira o dono: o jogo mora no aparelho dele. Se ele fechar a página, a sala acaba. Se só recarregar, ela volta.
 - Os aparelhos conversam direto entre si (WebRTC). O serviço gratuito do [PeerJS](https://peerjs.com) apresenta um ao outro e, em redes difíceis, pode ajudar a repassar a conversa.
+- O código da sala é sempre o mesmo. A turma e o placar ficam guardados no navegador de quem criou; os convidados voltam pela tela inicial, sem código.
+- Entram no placar as partidas com duas pessoas ou mais. Para zerar, todos os que estão na sala precisam concordar.
 - Cada pessoa recebe só o que pode ver. Navios, papéis e bichos secretos não vão para o aparelho dos outros. O dono da sala guarda tudo, então o jogo confia nele.
 - Não há cadastro, conversa por texto nem dados guardados fora dos aparelhos.
 

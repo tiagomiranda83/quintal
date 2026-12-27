@@ -11,8 +11,19 @@ const guarda = {
 };
 let perfil = guarda.ler('quintal-perfil');
 let som = guarda.ler('quintal-som') ?? true;
+// Uma trava por navegador: a segunda aba vira outra pessoa em vez de brigar com a primeira.
+const segura = (nome) => new Promise((ok) => {
+  if (!navigator.locks) return ok(() => {});
+  navigator.locks.request(nome, { ifAvailable: true }, (l) => (l ? new Promise((solta) => ok(solta)) : ok(null))).catch(() => ok(() => {}));
+});
+const novoToken = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
 let token = guarda.ler('quintal-token', sessionStorage);
-if (!token) { token = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join(''); guarda.por('quintal-token', token, sessionStorage); }
+if (!token) {
+  token = guarda.ler('quintal-token') || novoToken();
+  if (await segura('quintal-' + token)) guarda.por('quintal-token', token); else token = novoToken();
+  guarda.por('quintal-token', token, sessionStorage);
+} else segura('quintal-' + token);
+let soltaDono = null; // só uma aba por vez cuida da turma guardada
 
 let sala = null, foto = null, fotoEm = 0, estado = '', local = {}, ultimoV = '', ultimaPartida = null, regrasAbertas = false;
 const eu = () => ({ token, nome: perfil.nome, avatar: perfil.avatar });
@@ -74,26 +85,31 @@ document.addEventListener('visibilitychange', acordado);
 
 function liga(s) {
   sala = s; local = {}; ultimoV = ''; ultimaPartida = null; foto = null;
-  s.aoMudar = chegou; s.aoAvisar = avisar; s.aoReagir = voa;
+  estado = ''; s.aoMudar = chegou; s.aoAvisar = avisar; s.aoReagir = voa;
   acordado();
 }
 async function abreMesa(jogo) {
   if (!perfil && !(await pedePerfil())) return;
-  liga(new Dono(eu(), jogo));
+  soltaDono ||= await segura('quintal-dono');
+  const turma = soltaDono && guarda.ler('quintal-turma');
+  liga(new Dono(eu(), jogo || turma?.jogo || ORDEM[0].id, { turma, guardar: !!soltaDono }));
   location.hash = 'mesa'; sala.mudou(); scrollTo(0, 0);
 }
+function fechaSala() { sala?.sair(); sala = null; foto = null; soltaDono?.(); soltaDono = null; trava?.release?.(); }
 async function entra(cod) {
   if (!perfil) {
     desenhaRecado('Você foi convidado para jogar!', `Sala ${esc(cod)}`);
     if (!(await pedePerfil({ titulo: 'Como você quer aparecer?', botao: 'Entrar na sala' }))) { location.hash = ''; return casa(); }
   }
-  estado = 'Entrando na sala…';
   liga(new Convidado(eu(), cod));
-  sala.aoLigar = (ok) => { estado = ok ? '' : 'A conexão caiu. Tentando voltar…'; desenha(); };
+  estado = 'Entrando na sala…';
+  sala.aoLigar = (ok, porque) => { estado = ok ? '' : { entrando: 'Ainda tentando entrar…', pausa: 'A sala está fechada agora. Fique aqui: quando ela abrir, você volta sozinho.', caiu: 'A conexão caiu. Tentando voltar…' }[porque]; desenha(); };
+  sala.aoCodigo = (c) => { history.replaceState(null, '', '#sala=' + c); };
   sala.aoFechar = (t) => {
     sala = null; foto = null; trava?.release?.();
+    if (t === 'fora') localStorage.removeItem('quintal-visita');
     desenhaRecado({
-      fora: 'Você saiu da sala', cheia: 'A sala está cheia', acabou: 'Quem criou a sala encerrou a brincadeira',
+      fora: 'Você saiu da sala', cheia: 'A sala está cheia',
       'nao-achou': 'Não achei essa sala', rede: 'Não deu para conectar',
     }[t], {
       'nao-achou': 'Confira as cinco letras do código e se o aparelho de quem criou a sala está com o site aberto.',
@@ -105,25 +121,28 @@ async function entra(cod) {
 function desenhaRecado(titulo, texto, cod) {
   app.innerHTML = `<main class="recado"><h1>${titulo}</h1><p>${texto}</p><div class="linha">${cod ? `<button class="bt" data-g="denovo" data-x="${esc(cod)}">Tentar de novo</button>` : ''}<button class="bt claro" data-g="casa">Ver os jogos</button></div></main>`;
 }
-function sai() { sala?.sair(); sala = null; foto = null; trava?.release?.(); casa(); }
+function sai() { fechaSala(); casa(); }
 function casa() { if (location.hash) history.replaceState(null, '', location.pathname + location.search); desenhaCasa(); }
 const codigoDoHash = () => /^#sala=([A-Za-z]{5})$/.exec(location.hash)?.[1].toUpperCase();
-function rota() {
+async function rota() {
   const cod = codigoDoHash(), salvo = guarda.ler('quintal-dono', sessionStorage);
   if (sala) {
     if (sala.souDono && (location.hash === '#mesa' || (cod && cod === foto?.cod))) return;
     if (!sala.souDono && cod === sala.cod) return;
-    if (!cod && !confirm('Sair desta sala?')) { history.pushState(null, '', sala.souDono ? '#mesa' : '#sala=' + sala.cod); return; }
-    sala.sair(); sala = null; foto = null;
+    if (!cod && !confirm(perguntaSair())) { history.pushState(null, '', sala.souDono ? '#mesa' : '#sala=' + sala.cod); return; }
+    fechaSala();
   }
-  if (salvo && JOGOS[salvo.jogo] && (location.hash === '#mesa' || (cod && salvo.cod === cod))) { liga(new Dono(null, null, salvo)); return sala.mudou(); }
+  if (salvo && JOGOS[salvo.jogo] && (location.hash === '#mesa' || (cod && salvo.cod === cod))) { soltaDono = await segura('quintal-dono'); liga(new Dono(null, null, { salvo, guardar: !!soltaDono })); return sala.mudou(); }
+  if (cod && perfil && guarda.ler('quintal-turma')?.cod === cod && (soltaDono = await segura('quintal-dono'))) return abreMesa(); // o link da própria turma
   if (cod) return entra(cod);
   casa();
 }
 addEventListener('hashchange', rota);
 
 // ---------- chegada de estado ----------
+const perguntaSair = () => (sala.souDono && foto?.cod ? 'Fechar a sala por agora? A turma, o código e o placar ficam guardados.' : 'Sair desta sala? Você pode voltar pela tela inicial.');
 function chegou(f) {
+  if (!sala.souDono) guarda.por('quintal-visita', { cod: sala.cod, dono: f.jogs.find((j) => j.id === 'p1')?.nome });
   const antes = foto; foto = f; fotoEm = Date.now(); if (sala.souDono) estado = '';
   if (f.partida !== ultimaPartida) { local = {}; ultimaPartida = f.partida; }
   if (f.fase !== antes?.fase || (f.partida !== antes?.partida && antes)) scrollTo(0, 0);
@@ -139,6 +158,12 @@ function chegou(f) {
 // ---------- telas ----------
 function desenhaCasa() {
   const ultimo = guarda.ler('quintal-ultimo');
+  const turma = guarda.ler('quintal-turma'), visita = guarda.ler('quintal-visita');
+  const gente = (turma?.jogs || []).filter((j) => j.id !== 'p1');
+  const cartoes = [
+    visita && `<p><span>Sala de <b>${esc(visita.dono)}</b></span> <button class="bt" data-g="visita" data-x="${esc(visita.cod)}">Voltar para a sala</button></p>`,
+    turma && `<p><span>${gente.length ? `Sua turma: <b>${esc(lista(gente.map((j) => j.nome)))}</b>` : `Sua sala <b>${esc(turma.cod)}</b>`}${turma.placar.jogadas ? `, ${turma.placar.jogadas} partida${turma.placar.jogadas > 1 ? 's' : ''} no placar` : ''}</span> <button class="bt" data-g="turma">Abrir a sala</button><button class="discreto" data-g="esquecer">Esquecer esta turma</button></p>`,
+  ].filter(Boolean);
   let k = 1, i = 0; const casas = [];
   while (i < ORDEM.length) {
     const dupla = k % 2 === 0 && i + 1 < ORDEM.length;
@@ -149,6 +174,7 @@ function desenhaCasa() {
   app.innerHTML = `<header class="topo"><div><h1>Quintal</h1><p>Escolha um jogo, mande o link e chame todo mundo.</p></div>
       <div class="entrada"><form data-s="codigo"><label for="cod">Já tem sala?</label><input id="cod" name="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código" required pattern="[A-Za-z]{5}" title="As cinco letras do código"><button class="bt">Entrar</button></form>
       ${perfil ? `<button class="eu" data-g="perfil"><span>${esc(perfil.avatar)}</span>${esc(perfil.nome)}<small>trocar</small></button>` : ''}</div></header>
+    ${cartoes.length ? `<section class="voltar papel">${cartoes.join('')}</section>` : ''}
     <main class="amarelinha">${casas.map(([G, col, pos, n]) => `<button class="casa ${pos}" style="--k:${col};--cor:${G.cor}" data-g="abrir" data-x="${G.id}">
       <i class="num" aria-hidden="true">${n}</i>${desenho(G.id)}<b>${G.nome}</b><small>${G.min === G.max ? `${G.min} pessoas` : `${G.min} a ${G.max} pessoas`}</small>${ultimo === G.id ? '<svg class="pedrinha" viewBox="0 0 40 30" role="img" aria-label="Último jogo"><path d="M5 20C3 9 13 3 22 4s16 7 14 16-27 11-31 0z"/><path d="M13 11c3-3 7-3 10-2"/></svg>' : ''}</button>`).join('')}
       <div class="ceu" style="--k:${k}"><b>Céu</b><small>Próximos: xadrez, dominó, ludo, cartas, polícia e ladrão</small></div></main>
@@ -171,7 +197,29 @@ function barra() {
   return `<header class="barra"><button class="marca-site" data-g="sair" aria-label="Sair da sala">Quintal</button><b>${JOGOS[foto.jogo].nome}</b>
     <span>${foto.rede === 'on' && foto.cod ? `<i class="cod">${foto.cod}</i>` : ''}<button data-g="regras" aria-expanded="${regrasAbertas}">Regras</button><button data-g="som" aria-pressed="${som}">Som ${som ? 'ligado' : 'desligado'}</button><button data-g="sair">Sair</button></span></header>
     ${regrasAbertas ? `<section class="papel regras"><ul>${JOGOS[foto.jogo].regras.map((r) => `<li>${r}</li>`).join('')}</ul></section>` : ''}
-    ${estado ? `<p class="faixa-aviso">${estado}</p>` : ''}`;
+    ${estado ? `<p class="faixa-aviso">${estado}</p>` : ''}${faixaVoto()}`;
+}
+function faixaVoto() {
+  const { voto } = foto;
+  if (!voto) return '';
+  const voteiSim = voto.sim.includes(euMesmo()), nome = (p) => esc(jogador(p).nome);
+  return `<p class="faixa-aviso">${voto.de === euMesmo() ? 'Você pediu' : `${nome(voto.de)} pediu`} para zerar o placar. ${voteiSim ? `Falta a resposta de ${esc(lista(voto.falta.map((p) => jogador(p).nome)))}. <button data-g="votar" data-x="nao">Cancelar</button>` : '<button data-g="votar" data-x="sim">Concordo</button> <button data-g="votar" data-x="nao">Não, manter</button>'}</p>`;
+}
+const euMesmo = () => (sala.souDono ? 'p1' : foto.eu);
+// Todos os jogos: quem criou a sala escolhe, os outros sugerem.
+function grade() {
+  const quem = (id) => Object.entries(foto.sug).filter(([, x]) => x === id).map(([p]) => esc(jogador(p).avatar)).join('');
+  return `<section class="escolha">${ORDEM.map((g) => `<button data-g="${sala.souDono ? 'jogo' : 'sugerir'}" data-x="${g.id}" data-k="e${g.id}" style="--cor:${g.cor}" ${g.id === (sala.souDono ? foto.jogo : foto.sug[foto.eu]) ? 'aria-current="true"' : ''}>${desenho(g.id)}<span>${g.nome}</span><em>${quem(g.id)}</em></button>`).join('')}</section>`;
+}
+function sugestoes() {
+  const s = Object.entries(foto.sug);
+  return s.length ? `<p class="sugestoes">${s.map(([p, x]) => `<span>${esc(jogador(p).nome)} quer <b>${JOGOS[x]?.nome}</b>${sala.souDono && x !== foto.jogo ? ` <button data-g="jogo" data-x="${x}">Pode ser</button>` : ''}</span>`).join('')}</p>` : '';
+}
+function painelPlacar() {
+  const { placar } = foto, js = foto.jogs.filter((j) => j.tipo !== 'pc').sort((a, b) => b.pts - a.pts);
+  if (!placar.jogadas) return '<section class="papel quadro"><h2>Placar da turma</h2><p class="miudo">Começa na primeira partida com duas pessoas ou mais e fica guardado para os próximos dias.</p></section>';
+  return `<section class="papel quadro"><h2>Placar da turma</h2><table><tbody>${js.map((j) => `<tr><td><span class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</span></td><th scope="row">${esc(j.nome)}</th><td>${Object.entries(placar.vit[j.id] || {}).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${JOGOS[g]?.nome || g} ${n}`).join(', ')}</td><td><b>${j.pts}</b></td></tr>`).join('')}</tbody></table>
+    <p class="miudo">${placar.jogadas} partida${placar.jogadas > 1 ? 's' : ''} desde ${new Date(placar.desde).toLocaleDateString('pt-BR')}. ${foto.voto ? '' : '<button class="discreto" data-g="zerar">Zerar placar</button>'}</p></section>`;
 }
 function telaLobby() {
   const G = JOGOS[foto.jogo], dono = sala.souDono, js = foto.jogs, gente = js.filter((j) => j.tipo !== 'pc');
@@ -181,17 +229,18 @@ function telaLobby() {
   const status = { gente: '', pc: 'computador', local: 'neste aparelho' };
   let qr = '';
   if (dono && foto.rede === 'on') { const q = qrcode(0, 'M'); q.addData(link); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 3, scalable: true }); }
-  const convite = !dono ? '' : foto.rede === 'on' ? `<section class="convite"><div class="qr">${qr}</div><div><p>Aponte a câmera, abra o link ou digite o código:</p><strong>${foto.cod}</strong><button class="bt" data-g="link" data-x="${esc(link)}">Enviar link</button><p class="miudo">Deixe esta tela aberta: a sala mora neste aparelho.</p></div></section>`
+  const convite = !dono ? '' : foto.rede === 'on' ? `<section class="convite"><div class="qr">${qr}</div><div><p>Aponte a câmera, abra o link ou digite o código:</p><strong>${foto.cod}</strong><button class="bt" data-g="link" data-x="${esc(link)}">Enviar link</button><p class="miudo">Deixe esta tela aberta: a sala mora neste aparelho. O código é sempre o mesmo. <button class="discreto" data-g="codigo">Trocar código</button></p></div></section>`
     : foto.rede === 'abrindo' ? '<section class="convite"><p>Abrindo a sala…</p></section>'
       : `<section class="convite"><p>${foto.rede === 'erro' ? 'Não consegui abrir a sala. Verifique a internet e tente de novo.' : 'Cada um no seu aparelho, em casa ou longe.'}</p><button class="bt" data-g="convidar">Convidar por link</button></section>`;
   return `${barra()}<main class="lobby" style="--cor:${G.cor}">
-    <section class="cabeca">${desenho(G.id)}<div><h1>${G.nome}</h1><p>${G.resumo}</p>${dono ? '<button class="troca" data-g="trocar">Trocar de jogo</button>' : ''}</div></section>
-    ${local.trocando && dono ? `<section class="escolha">${ORDEM.map((g) => `<button data-g="jogo" data-x="${g.id}" style="--cor:${g.cor}" ${g.id === G.id ? 'aria-current="true"' : ''}>${desenho(g.id)}${g.nome}</button>`).join('')}</section>` : ''}
+    <section class="cabeca">${desenho(G.id)}<div><h1>${G.nome}</h1><p>${G.resumo}</p><button class="troca" data-g="trocar" aria-expanded="${!!local.trocando}">${dono ? 'Trocar de jogo' : 'Sugerir outro jogo'}</button></div></section>
+    ${sugestoes()}${local.trocando ? grade() : ''}
     ${convite}
-    <div class="colunas"><section class="papel turma"><h2>Quem joga</h2><ul>${js.map((j) => `<li class="${j.on ? '' : 'caiu'}"><span class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</span><b>${esc(j.nome)}</b><small>${j.id === foto.eu ? 'você' : j.on ? (j.tipo === 'local' && !G.aparelho ? 'este jogo pede um aparelho por pessoa' : status[j.tipo]) : 'fora do ar'}${j.pts ? `${j.id === foto.eu || !j.on || status[j.tipo] ? ', ' : ''}${j.pts} vitória${j.pts > 1 ? 's' : ''}` : ''}</small>${dono && j.id !== 'p1' ? `<button data-g="remover" data-x="${j.id}" aria-label="Tirar ${esc(j.nome)}">Tirar</button>` : ''}</li>`).join('')}</ul>
+    <div class="colunas"><section class="papel turma"><h2>Quem joga</h2><ul>${js.map((j) => `<li class="${j.on ? '' : 'caiu'}"><span class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</span><b>${esc(j.nome)}</b><small>${j.id === foto.eu ? 'você' : j.on ? (j.tipo === 'local' && !G.aparelho ? 'este jogo pede um aparelho por pessoa' : status[j.tipo]) : 'fora do ar'}</small>${dono && j.id !== 'p1' ? `<button data-g="remover" data-x="${j.id}" aria-label="Tirar ${esc(j.nome)}">Tirar</button>` : ''}</li>`).join('')}</ul>
       ${dono && js.length < MAX_GENTE ? `<div class="linha"><button class="bt claro" data-g="pc">Pôr um robô</button>${G.aparelho ? '<button class="bt claro" data-g="local">Pôr alguém neste aparelho</button>' : ''}</div>` : ''}
       ${jogam > G.max ? `<p class="miudo">Jogam ${G.max} por vez. Os outros assistem e entram na próxima.</p>` : ''}</section>
     <section class="papel ajustes"><h2>Como vai ser</h2>${(G.opcoes || []).filter((o) => !o.soComPc || temPc).map((o) => `<fieldset ${dono ? '' : 'disabled'}><legend>${o.nome}</legend><div>${o.valores.map(([v, t]) => `<label><input type="radio" name="${o.id}" data-op="${o.id}" data-k="o${o.id}${v}" value='${JSON.stringify(v)}' ${foto.op[o.id] === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>${o.ajuda ? `<p class="miudo">${o.ajuda}</p>` : ''}</fieldset>`).join('')}</section></div>
+    ${painelPlacar()}
     <div class="comeca">${dono ? `<button class="bt grande" data-g="iniciar">${falta ? (falta === 1 ? 'Jogar contra o computador' : `Começar com ${falta} robôs`) : 'Começar'}</button>` : `<p class="tema">Esperando ${esc(jogador('p1').nome)} começar…</p>`}</div></main>`;
 }
 function telaJogo(novo) {
@@ -206,7 +255,8 @@ function telaJogo(novo) {
     const t = foto.fim.texto, titulo = t && !foto.fim.comNome ? t : frase;
     fim = `<section class="papel final"><h2>${esc(titulo)}</h2>${foto.fim.comNome ? `<p>${esc(t)}</p>` : ''}
       <p class="placar">${foto.jogs.filter((j) => j.pts).sort((a, b) => b.pts - a.pts).map((j) => `<span><i class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</i>${esc(j.nome)} <b>${j.pts}</b></span>`).join('')}</p>
-      ${dono ? '<div class="linha"><button class="bt" data-g="iniciar">Jogar de novo</button><button class="bt claro" data-g="lobby">Voltar para a sala</button></div>' : `<p class="miudo">${esc(jogador('p1').nome)} decide a próxima partida.</p>`}</section>`;
+      ${dono ? '<div class="linha"><button class="bt" data-g="iniciar">Jogar de novo</button><button class="bt claro" data-g="trocar">Outro jogo</button><button class="discreto" data-g="lobby">Voltar para a sala</button></div>' : `<div class="linha"><button class="bt" data-g="denovoja" ${foto.querem.includes(foto.eu) ? 'disabled' : ''}>${foto.querem.includes(foto.eu) ? 'Avisado!' : 'Quero de novo'}</button><button class="bt claro" data-g="trocar">Sugerir outro jogo</button></div>`}
+      ${foto.querem.length ? `<p class="miudo">Quer${foto.querem.length > 1 ? 'em' : ''} de novo: ${esc(lista(foto.querem.map((p) => jogador(p).nome)))}</p>` : ''}${sugestoes()}</section>${local.trocando ? grade() : ''}`;
   }
   return `${barra()}<main class="jogo j-${G.id}">
     <ul class="gentes">${foto.quem.map((p) => { const j = jogador(p); return `<li class="${foto.vez.includes(p) ? 'vez' : ''} ${j.on ? '' : 'caiu'}" style="--cor:${j.cor}"><span class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</span><b>${esc(j.nome)}</b>${pts ? `<i>${pts[p].toLocaleString('pt-BR')}</i>` : ''}</li>`; }).join('')}</ul>
@@ -236,7 +286,12 @@ setInterval(contar, 500);
 const GERAL = {
   abrir: (x) => abreMesa(x), casa, denovo: (x) => { location.hash = 'sala=' + x; if (!sala) entra(x); },
   async perfil() { await pedePerfil(); desenhaCasa(); },
-  sair() { if (!foto || confirm(sala.souDono && foto.cod ? 'Sair e fechar a sala para todos?' : 'Sair desta sala?')) sai(); },
+  sair() { if (!foto || confirm(perguntaSair())) sai(); },
+  turma: () => abreMesa(), visita: (x) => { location.hash = 'sala=' + x; },
+  esquecer() { if (confirm('Esquecer esta turma? O código e o placar guardados neste aparelho serão apagados.')) { localStorage.removeItem('quintal-turma'); desenhaCasa(); } },
+  zerar() { if (foto.jogs.filter((j) => j.tipo === 'gente' && j.on).length > 1 || confirm('Zerar o placar da turma?')) sala.pede('zerar'); },
+  votar: (x) => sala.pede(x), sugerir: (x) => sala.pede('sugere', x), denovoja: () => sala.pede('denovo'),
+  codigo() { if (confirm('Trocar o código? O link antigo para de funcionar. Quem está na sala agora continua.')) sala.trocarCodigo(); },
   som() { som = !som; guarda.por('quintal-som', som); toca([660]); desenha(); },
   regras() { regrasAbertas = !regrasAbertas; desenha(); },
   reacao: (x) => sala.reacao(x),

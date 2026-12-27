@@ -19,17 +19,26 @@ function opcoesPeer() {
   return {};
 }
 const limpa = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
+const placarNovo = () => ({ vit: {}, jogadas: 0, desde: Date.now() });
 const opPadrao = (G) => Object.fromEntries((G.opcoes || []).map((o) => [o.id, o.padrao]));
 
 export class Dono {
-  constructor(perfil, jogo, salvo) {
+  // salvo: a página foi recarregada no meio. turma: sala guardada de outro dia.
+  constructor(perfil, jogo, { salvo, turma, guardar = true } = {}) {
+    this.guardar = guardar;
     this.souDono = true;
     this.conns = {}; this.visto = {}; this.relogios = {}; this.rede = 'off';
     this.aoMudar = this.aoAvisar = this.aoReagir = () => {};
+    if (turma) {
+      const G = JOGOS[jogo] || JOGOS[turma.jogo] || Object.values(JOGOS)[0];
+      salvo = { ...turma, jogo: G.id, op: G.id === turma.jogo ? { ...opPadrao(G), ...turma.op } : opPadrao(G), fase: 'lobby', partida: 0, e: null, quem: [], fora: [] };
+      Object.assign(salvo.jogs.find((j) => j.id === 'p1'), perfil);
+    }
     this.st = salvo || {
       cod: null, prox: 2, jogo, op: opPadrao(JOGOS[jogo]), fase: 'lobby', partida: 0, e: null, quem: [], fora: [],
       jogs: [{ id: 'p1', token: perfil.token, nome: perfil.nome, avatar: perfil.avatar, cor: CORES[0], tipo: 'gente', on: true, pts: 0 }],
     };
+    this.st = { placar: placarNovo(), voto: null, sug: {}, querem: [], ...this.st };
     if (salvo) this.st.jogs.forEach((j) => { if (j.tipo === 'gente' && j.id !== 'p1') j.on = false; });
     this.batida = setInterval(() => this.pulso(), 500);
     if (this.st.cod) this.abrirRede();
@@ -42,6 +51,14 @@ export class Dono {
     if (this.peer) return;
     this.st.cod ||= novoCodigo();
     this.abrirRede();
+  }
+  // Código novo: quem está dentro acompanha; o link antigo deixa de valer.
+  trocarCodigo() {
+    if (this.rede !== 'on') return;
+    const cod = this.st.cod = novoCodigo(), velho = this.peer;
+    for (const c of Object.values(this.conns)) c.send({ t: 'cod', cod });
+    this.rede = 'abrindo'; this.mudou();
+    setTimeout(() => { velho.destroy(); if (!this.morto) this.abrirRede(); }, 500);
   }
   abrirRede() {
     this.rede = 'abrindo'; this.mudou();
@@ -71,7 +88,8 @@ export class Dono {
           || this.st.jogs.find((x) => x.tipo === 'gente' && !x.on && x.nome === nome);
         if (!j) {
           if (this.st.jogs.length >= MAX_GENTE) {
-            const pc = this.st.fase === 'lobby' && this.st.jogs.findLast((x) => x.tipo === 'pc');
+            const livre = (x) => this.st.fase === 'lobby' || !this.st.quem.includes(x.id);
+            const pc = this.st.jogs.findLast((x) => x.tipo === 'pc' && livre(x)) || this.st.jogs.find((x) => x.tipo === 'gente' && !x.on && livre(x));
             if (!pc) return fechar('cheia');
             this.st.jogs = this.st.jogs.filter((x) => x !== pc);
           }
@@ -90,6 +108,7 @@ export class Dono {
       if (d.t === 'p') c.send({ t: 'p' });
       else if (d.t === 'm') this.jogar(pid, d.m);
       else if (d.t === 'r') this.reagir(pid, d.e);
+      else if (d.t === 'x') this.pedir(pid, d);
     });
     c.on('close', () => { if (pid && this.conns[pid] === c) this.caiu(pid); });
   }
@@ -101,9 +120,32 @@ export class Dono {
   pulso() {
     const agora = Date.now();
     for (const pid in this.conns) if (agora - this.visto[pid] > 14000) { this.conns[pid].close(); this.caiu(pid); }
+    this.conferirVoto(agora);
     const { e, fase } = this.st;
     if (fase === 'jogo' && !e.fim && this.G.tick?.(e, agora, this.st.op)) this.mudou();
   }
+
+  // ---------- combinados da turma ----------
+  votantes() { return this.st.jogs.filter((j) => j.tipo === 'gente' && j.on).map((j) => j.id); }
+  pedir(pid, { q, x }) {
+    const { st } = this;
+    if (q === 'zerar' && !st.voto && st.placar.jogadas) st.voto = { de: pid, sim: [pid], ate: Date.now() + 60000 };
+    else if (q === 'sim' && st.voto) { if (!st.voto.sim.includes(pid)) st.voto.sim.push(pid); }
+    else if (q === 'nao' && st.voto) { st.voto = null; this.contar(`${this.jog(pid).nome} prefere manter o placar.`); }
+    else if (q === 'sugere' && Object.hasOwn(JOGOS, x)) { if (st.sug[pid] === x) delete st.sug[pid]; else st.sug[pid] = x; }
+    else if (q === 'denovo' && st.e?.fim) { if (!st.querem.includes(pid)) st.querem.push(pid); }
+    else return;
+    this.conferirVoto(Date.now()); this.mudou();
+  }
+  conferirVoto(agora) {
+    const { st } = this;
+    if (!st.voto) return;
+    if (this.votantes().every((p) => st.voto.sim.includes(p))) {
+      st.voto = null; st.placar = placarNovo(); st.jogs.forEach((j) => { j.pts = 0; });
+      this.contar('Todos concordaram: placar zerado!'); this.mudou();
+    } else if (agora > st.voto.ate) { st.voto = null; this.contar('Nem todos responderam. O placar continua.'); this.mudou(); }
+  }
+  contar(msg) { for (const c of Object.values(this.conns)) c.send({ t: 'a', msg }); this.aoAvisar(msg); }
 
   // ---------- pessoas ----------
   novo(dados) {
@@ -127,7 +169,8 @@ export class Dono {
   remover(pid) {
     const j = this.jog(pid);
     if (!j || pid === 'p1' || (this.st.fase === 'jogo' && this.st.quem.includes(pid))) return;
-    if (j.token) this.st.fora.push(j.token);
+    if (j.token && j.on) this.st.fora.push(j.token); // tirar quem está fora do ar só limpa a lista
+    delete this.st.placar.vit[pid]; delete this.st.sug[pid];
     this.st.jogs = this.st.jogs.filter((x) => x !== j);
     const c = this.conns[pid];
     if (c) { delete this.conns[pid]; c.send({ t: 'fora' }); setTimeout(() => c.close(), 400); }
@@ -141,7 +184,7 @@ export class Dono {
   trocarJogo(id) {
     if (!JOGOS[id]) return;
     this.soltaPcs();
-    Object.assign(this.st, { jogo: id, op: opPadrao(JOGOS[id]), fase: 'lobby', e: null, quem: [] });
+    Object.assign(this.st, { jogo: id, op: opPadrao(JOGOS[id]), fase: 'lobby', e: null, quem: [], sug: {}, querem: [] });
     this.pararRelogios(); this.mudou();
   }
   opcao(id, v) { this.st.op[id] = v; this.mudou(); }
@@ -162,7 +205,7 @@ export class Dono {
     this.pararRelogios();
     this.st.partida++;
     this.st.e = G.criar([...this.st.quem], this.st.op, Date.now());
-    this.st.fase = 'jogo'; this.st.contado = false;
+    this.st.fase = 'jogo'; this.st.contado = false; this.st.sug = {}; this.st.querem = [];
     this.mudou();
   }
   jogar(pid, m) {
@@ -213,6 +256,8 @@ export class Dono {
       vez: emJogo && !st.e.fim ? G.vez(st.e) : [],
       fim: (emJogo && st.e.fim) || null,
       v: emJogo ? G.visao(st.e, pid, Date.now()) : null,
+      placar: st.placar, sug: st.sug, querem: st.querem,
+      voto: st.voto && { de: st.voto.de, sim: st.voto.sim, falta: this.votantes().filter((p) => !st.voto.sim.includes(p)) },
     };
   }
   euAgora() {
@@ -230,18 +275,27 @@ export class Dono {
     const { st } = this;
     if (st.fase === 'jogo' && st.e.fim && !st.contado) {
       st.contado = true;
-      st.e.fim.venceu.forEach((p) => { const j = this.jog(p); if (j) j.pts++; });
+      // partida de uma pessoa só contra robôs não entra no placar da turma
+      if (st.quem.filter((p) => this.jog(p)?.tipo !== 'pc').length > 1) {
+        st.placar.jogadas++;
+        for (const p of st.e.fim.venceu) { const j = this.jog(p); if (!j || j.tipo === 'pc') continue; j.pts++; const v = (st.placar.vit[p] ||= {}); v[st.jogo] = (v[st.jogo] || 0) + 1; }
+      }
       // quem jogou vai para o fim da fila, trocando quem começa
       const q = [...st.quem.slice(1), st.quem[0]];
       st.jogs = [...st.jogs.filter((j) => !q.includes(j.id)), ...q.map((p) => this.jog(p)).filter(Boolean)];
     }
-    try { sessionStorage.setItem('quintal-dono', JSON.stringify(st)); } catch { /* sem espaço: segue o jogo */ }
+    try {
+      sessionStorage.setItem('quintal-dono', JSON.stringify(st));
+      const jogs = st.jogs.filter((j) => j.tipo !== 'pc').map(({ reagiu, assumido, ...j }) => j);
+      if (this.guardar && (st.cod || jogs.length > 1)) localStorage.setItem('quintal-turma', JSON.stringify({ cod: st.cod, jogo: st.jogo, op: st.op, prox: st.prox, placar: st.placar, jogs }));
+    } catch { /* sem espaço: segue o jogo */ }
     for (const pid in this.conns) if (this.conns[pid].open) this.conns[pid].send({ t: 's', s: this.foto(pid) });
     this.aoMudar(this.foto(this.euAgora()));
     this.ligarPcs();
   }
   enviar(m) { this.jogar(this.euAgora(), m); }
   reacao(e) { this.reagir('p1', e); }
+  pede(q, x) { this.pedir('p1', { q, x }); }
   sair() {
     this.morto = true; clearInterval(this.batida); this.pararRelogios();
     for (const c of Object.values(this.conns)) c.send({ t: 'acabou' });
@@ -253,7 +307,7 @@ export class Dono {
 export class Convidado {
   constructor(perfil, cod) {
     this.perfil = perfil; this.cod = cod;
-    this.aoMudar = this.aoAvisar = this.aoReagir = this.aoFechar = this.aoLigar = () => {};
+    this.aoMudar = this.aoAvisar = this.aoReagir = this.aoFechar = this.aoLigar = this.aoCodigo = () => {};
     this.falhas = 0;
     this.conectar();
     this.batida = setInterval(() => {
@@ -284,11 +338,13 @@ export class Convidado {
         if (c !== this.c) return;
         this.ouvi = Date.now();
         if (d.t === 's') {
-          if (!this.vivo) { this.vivo = true; this.falhas = 0; this.naoAchou = false; clearTimeout(this.prazo); this.aoLigar(true); }
+          if (!this.vivo) { this.vivo = this.entrou = true; this.falhas = 0; this.caiuEm = 0; this.naoAchou = this.pausa = false; clearTimeout(this.prazo); this.aoLigar(true); }
           this.aoMudar(d.s);
         } else if (d.t === 'a') this.aoAvisar(d.msg);
         else if (d.t === 'r') this.aoReagir(d.e, d.pid);
-        else if (['fora', 'cheia', 'acabou'].includes(d.t)) { this.sair(); this.aoFechar(d.t); }
+        else if (d.t === 'cod') { this.cod = d.cod; this.aoCodigo(d.cod); this.refazer(2500); }
+        else if (d.t === 'acabou') { this.pausa = true; this.refazer(4000); }
+        else if (['fora', 'cheia'].includes(d.t)) { this.sair(); this.aoFechar(d.t); }
       });
     });
   }
@@ -298,12 +354,16 @@ export class Convidado {
     clearTimeout(this.prazo);
     const velho = this.peer; this.peer = null; this.c = null; velho?.destroy();
     this.falhas++;
-    if (this.falhas > 6) { this.sair(); return this.aoFechar(this.naoAchou ? 'nao-achou' : 'rede'); }
-    this.aoLigar(false);
+    this.caiuEm ||= Date.now();
+    // quem já estava dentro espera a sala voltar por até meia hora
+    if (this.entrou) espera = Math.max(espera, Math.min(8000, this.falhas * 1000));
+    if (this.entrou ? Date.now() - this.caiuEm > 1800000 : this.falhas > 6) { this.sair(); return this.aoFechar(this.naoAchou ? 'nao-achou' : 'rede'); }
+    this.aoLigar(false, !this.entrou ? 'entrando' : this.pausa || this.naoAchou ? 'pausa' : 'caiu');
     setTimeout(() => { this.refazendo = false; if (!this.morto) this.conectar(); }, espera);
   }
   enviar(m) { if (this.c?.open) this.c.send({ t: 'm', m }); else this.aoAvisar('Reconectando… tente de novo em instantes.'); }
   reacao(e) { if (this.c?.open) this.c.send({ t: 'r', e }); }
+  pede(q, x) { if (this.c?.open) this.c.send({ t: 'x', q, x }); else this.aoAvisar('Reconectando… tente de novo em instantes.'); }
   sair() {
     this.morto = true; clearInterval(this.batida); clearTimeout(this.prazo);
     document.removeEventListener('visibilitychange', this.voltou);
