@@ -1,0 +1,27 @@
+// Funções pequenas usadas por todos os jogos.
+export class Aviso extends Error {}
+export const erro = (msg) => { throw new Aviso(msg); };
+
+export const CORES = ['#FF5A4E', '#2F7BFF', '#FFC21A', '#8A4DFF', '#FF6FB5', '#12B5C9', '#FF8A1F', '#3A4A5C', '#7CB518', '#B5651D', '#5B2A86', '#0E7C66'];
+export const AVATARES = ['🦊', '🐼', '🦁', '🐸', '🐙', '🦄', '🐯', '🐧', '🦖', '🐝', '🐳', '🦉', '🚀', '⚽', '🎸', '🍉'];
+export const REACOES = ['👏', '😂', '😮', '😭', '🔥', '❤️'];
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const jm = (m) => esc(JSON.stringify(m)); // jogada dentro de um atributo HTML
+export const acaso = (n) => Math.floor(Math.random() * n);
+export const sorteia = (lista) => lista[acaso(lista.length)];
+export const embaralha = (lista) => {
+  const a = [...lista];
+  for (let i = a.length - 1; i > 0; i--) { const j = acaso(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+export const seq = (n) => Array.from({ length: n }, (_, i) => i);
+export const semAcento = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+export const inteiro = (x, max) => Number.isInteger(x) && x >= 0 && x < max;
+export const proximo = (js, pid) => js[(js.indexOf(pid) + 1) % js.length];
+export const lista = (nomes) => nomes.length < 2 ? (nomes[0] || '') : nomes.slice(0, -1).join(', ') + ' e ' + nomes.at(-1);
+
+export const NIVEL = {
+  id: 'nivel', nome: 'Computador', padrao: 'medio', soComPc: true,
+  valores: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
+};

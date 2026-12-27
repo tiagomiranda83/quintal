@@ -1,0 +1,43 @@
+# Quintal
+
+Jogos para família e amigos jogarem juntos, cada um no seu aparelho ou todos no mesmo. É um site parado (só arquivos), feito para o GitHub Pages.
+
+## Colocar no ar
+
+1. No GitHub, crie um repositório **público** chamado `quintal`.
+2. Na página do repositório, escolha **Add file > Upload files** e arraste **o conteúdo** desta pasta (o `index.html` tem que ficar na raiz). Clique em **Commit changes**.
+3. Vá em **Settings > Pages**. Em **Source**, escolha **Deploy from a branch**; em **Branch**, escolha `main` e `/ (root)`. Clique em **Save**.
+4. Depois de um ou dois minutos o site abre em `https://SEU-USUARIO.github.io/quintal/`.
+
+Abrir o `index.html` com dois cliques não funciona: ele precisa estar num servidor. Para testar no computador, rode `python3 -m http.server` nesta pasta e abra `http://localhost:8000`.
+
+## Como as salas funcionam
+
+- Quem cria a sala vira o dono: o jogo mora no aparelho dele. Se ele fechar a página, a sala acaba. Se só recarregar, ela volta.
+- Os aparelhos conversam direto entre si (WebRTC). O serviço gratuito do [PeerJS](https://peerjs.com) apresenta um ao outro e, em redes difíceis, pode ajudar a repassar a conversa.
+- Cada pessoa recebe só o que pode ver. Navios, papéis e bichos secretos não vão para o aparelho dos outros. O dono da sala guarda tudo, então o jogo confia nele.
+- Não há cadastro, conversa por texto nem dados guardados fora dos aparelhos.
+
+## Mudar perguntas e palavras
+
+- `js/dados/perguntas.js`: perguntas do quiz. A resposta certa vem sempre primeiro.
+- `js/dados/palavras.js`: palavras da forca, por categoria.
+
+## Acrescentar um jogo
+
+Crie `js/jogos/nome.js` e inclua em `js/jogos/lista.js`. O modelo mais curto é `velha.js`. Cada jogo tem:
+
+| Parte | Para quê |
+| --- | --- |
+| `criar` | monta o começo da partida |
+| `vez` | diz quem precisa jogar agora |
+| `jogar` | confere e aplica a jogada |
+| `visao` | separa o que cada pessoa pode ver |
+| `bot` | escolhe a jogada do computador |
+| `desenhar` | monta a tela |
+
+O desenho da casa na amarelinha fica em `js/desenhos.js`.
+
+## Bibliotecas incluídas
+
+PeerJS (MIT), qrcode-generator (MIT) e a fonte Baloo 2 (SIL OFL).
