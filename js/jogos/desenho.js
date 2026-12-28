@@ -1,5 +1,5 @@
-import { embaralha, erro, esc, inteiro, jm, semAcento, seq, sorteia } from '../util.js';
-import { PALAVRAS } from '../dados/palavras.js';
+import { embaralha, erro, esc, inteiro, jm, semAcento, seq, sorteia } from '../util.js?v=a4bfa590';
+import { PALAVRAS } from '../dados/palavras.js?v=a4bfa590';
 
 const BANCO = ['Bicho', 'Comida', 'Fruta', 'Coisa de casa', 'Esporte ou brincadeira'].flatMap((k) => PALAVRAS[k]);
 const TINTAS = ['#1c2b27', '#e5484d', '#ff8a1f', '#f2b705', '#2ba84a', '#2f7bff', '#8a4dff', '#ff6fb5', '#8d5a34', '#ffffff'], GROSSO = [3, 8, 18], LIMITE = 3000;

@@ -1,5 +1,5 @@
-import { NIVEL, acaso, embaralha, erro, esc, inteiro, semAcento, seq, sorteia } from '../util.js';
-import { PALAVRAS } from '../dados/palavras.js';
+import { NIVEL, acaso, embaralha, erro, esc, inteiro, semAcento, seq, sorteia } from '../util.js?v=a4bfa590';
+import { PALAVRAS } from '../dados/palavras.js?v=a4bfa590';
 
 const DIR = { f: [[0, 1], [1, 0]], m: [[0, 1], [1, 0], [1, 1], [-1, 1]], d: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]] };
 const limpa = (w) => semAcento(w).replace(/[^A-Z]/g, '');
@@ -53,6 +53,7 @@ export default {
   demora: (e, pid, op) => ({ facil: 32000, medio: 20000, dificil: 11000 }[op.nivel]) * (0.6 + Math.random() * 0.8),
   pontos: (v) => v.pts,
   status: (v) => (v.fim ? '' : `Faltam ${v.pals.length - Object.keys(v.dono).length} palavras`),
+  dica(e) { return { m: this.bot(e), txt: 'Achei uma palavra para você.' }; },
   desenhar(v, ctx) {
     const cor = {}; Object.values(v.dono).forEach(({ pid, cs }) => cs.forEach((x) => { cor[x] = ctx.jog(pid).cor; })); const { a } = ctx.local, joga = v.js.includes(ctx.eu) && !v.fim;
     return `<div class="caca" style="--n:${v.n}">${v.g.map((x, i) => `<button data-k="l${i}" ${joga ? `data-a="toca" data-x="${i}"` : 'aria-disabled="true"'} class="${a === i ? 'sel' : ''} ${cor[i] ? 'achou' : ''}" ${cor[i] ? `style="--cor:${cor[i]}"` : ''} aria-label="${x}, linha ${((i / v.n) | 0) + 1}, coluna ${(i % v.n) + 1}">${x}</button>`).join('')}</div>

@@ -1,4 +1,4 @@
-import { NIVEL, erro, inteiro, jm, proximo, seq, sorteia } from '../util.js';
+import { NIVEL, erro, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=a4bfa590';
 
 const TAM = { 2: [7, 6], 3: [9, 7], 4: [10, 7] };
 const DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
@@ -47,6 +47,7 @@ function busca(t, C, L, eu, ele, prof, alfa, beta) {
 export default {
   id: 'lig4', nome: 'Quatro em linha', cor: '#6FB1FF', min: 2, max: 4, aparelho: true,
   empate: true,
+  volta: true,
   resumo: 'Solte as fichas e junte quatro da sua cor. Com 3 ou 4 pessoas o tabuleiro cresce.',
   regras: ['Escolha uma coluna: a ficha cai até o fundo.', 'Ganha quem juntar quatro fichas seguidas, em qualquer direção.', 'Fique de olho em quem joga logo depois de você.'],
   opcoes: [NIVEL],
@@ -82,11 +83,12 @@ export default {
     }
     return { c: boas[0] };
   },
+  mostraDica: (m) => ({ casas: [m.c], txt: `Experimente a coluna ${m.c + 1}.` }),
   desenhar(v, ctx) {
     return `<div class="lig4" style="--c:${v.C};--l:${v.L}">${seq(v.C).map((c) =>
-      `<button data-k="c${c}" data-m="${jm({ c })}" ${ctx.minhaVez ? '' : 'aria-disabled="true"'} aria-label="Coluna ${c + 1}">${seq(v.L).map((l) => {
+      `<button class="${ctx.dica?.casas?.includes(c) ? 'dicaC' : ''}" data-k="c${c}" data-m="${jm({ c })}" ${ctx.minhaVez ? '' : 'aria-disabled="true"'} aria-label="Coluna ${c + 1}">${seq(v.L).map((l) => {
         const i = l * v.C + c, p = v.tab[i];
-        return `<i class="${v.linha?.includes(i) ? 'ganhou' : ''}">${p ? `<b style="background:${ctx.jog(p).cor};--q:${l + 1}" class="${i === v.ult ? 'ult ' + (ctx.novo ? 'cai' : '') : ''}"></b>` : ''}</i>`;
+        return `<i class="${v.linha?.includes(i) ? 'ganhou' : ''}">${p ? `<b data-av="${ctx.jog(p).avatar.replace(/[<>&"]/g, '')}" style="--cor:${ctx.jog(p).cor};--q:${l + 1}" class="${i === v.ult ? 'ult ' + (ctx.novo ? 'cai' : '') : ''}"></b>` : ''}</i>`;
       }).join('')}</button>`).join('')}</div>`;
   },
 };

@@ -20,11 +20,17 @@ Abrir o `index.html` com dois cliques não funciona: ele precisa estar num servi
 - Cada pessoa recebe só o que pode ver. Navios, papéis e bichos secretos não vão para o aparelho dos outros. O dono da sala guarda tudo, então o jogo confia nele.
 - Não há cadastro, conversa por texto nem dados guardados fora dos aparelhos.
 
+## Aparência
+
+O botão **Aparência** troca a paleta do site, o tabuleiro, as peças do xadrez, as pedras, o verso das cartas e as peças do dominó. A escolha vale só no aparelho de quem mudou. As opções ficam em `js/aparencia.js`.
+
 ## Mudar perguntas e palavras
 
 - `js/dados/perguntas.js`: perguntas do quiz. A resposta certa vem sempre primeiro.
 - `js/dados/palavras.js`: palavras da forca, do caça-palavras e do Desenha aí!, por categoria.
 - `js/dados/cinco.js`: palavras de cinco letras da Palavra secreta.
+- `js/dados/cidades.js`: cidades, pistas e curiosidades do Rastro da Miragem. `js/cenario.js` desenha as cenas.
+- `js/dados/paises.js`: países e capitais da Volta ao mundo.
 - Para um quiz só seu, não precisa mexer no código: na sala, escolha o tema “Minhas perguntas” e escreva.
 
 ## Acrescentar um jogo
@@ -40,6 +46,9 @@ Crie `js/jogos/nome.js` e inclua em `js/jogos/lista.js` e em `js/catalogo.js` (t
 | `bot` | escolhe a jogada do computador |
 | `desenhar` | monta a tela |
 | `aceitaEmpate` | opcional: o robô decide se aceita o empate |
+| `volta: true` | opcional: libera o botão Voltar lance |
+| `dica` ou `mostraDica` | opcional: libera o botão Dica |
+| `ritmo` | opcional: jogo em tempo real; intervalo em milissegundos |
 
 O ícone do jogo fica em `js/desenhos.js`.
 
@@ -47,6 +56,10 @@ O ícone do jogo fica em `js/desenhos.js`.
 
 O Murdoku daqui segue a ideia do [Murdoku](https://murdoku.com), de Manuel Garand. Os casos daqui são gerados pelo próprio site; cada um tem uma única resposta e sai por dedução.
 
+O Rastro da Miragem é uma aventura original. Personagens, casos e cenas foram criados para este site.
+
 ## Bibliotecas incluídas
 
-PeerJS (MIT), qrcode-generator (MIT) e a fonte Baloo 2 (SIL OFL).
+PeerJS (MIT), qrcode-generator (MIT), bandeiras do flag-icons (MIT), mapa do Natural Earth (domínio público) e as fontes Bricolage Grotesque e Figtree (SIL OFL).
+
+Os endereços dos arquivos terminam em `?v=...`. Isso faz o navegador buscar a versão nova depois de cada publicação. Ao mudar um arquivo à mão, a novidade pode levar uns dez minutos para aparecer.

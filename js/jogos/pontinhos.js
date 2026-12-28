@@ -1,4 +1,4 @@
-import { NIVEL, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js';
+import { NIVEL, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=a4bfa590';
 
 // Traços: primeiro os deitados ((n+1) linhas de n), depois os em pé (n linhas de n+1).
 const total = (n) => 2 * n * (n + 1);
@@ -7,6 +7,7 @@ const quadros = (n, t) => seq(n * n).filter((q) => lados(n, q).includes(t));
 
 export default {
   id: 'pontinhos', nome: 'Pontinhos', cor: '#FFA69E', min: 2, max: 4, aparelho: true, empate: true,
+  volta: true,
   resumo: 'O clássico do caderno: ligue os pontos e feche o máximo de quadradinhos.',
   regras: ['Na sua vez, ligue dois pontos vizinhos.', 'Quem faz o quarto lado fecha o quadradinho, marca um ponto e joga de novo.', 'Cuidado para não deixar um quadradinho com três lados para o próximo!', 'Quando não sobrar traço, ganha quem fechou mais.'],
   opcoes: [{ id: 'n', nome: 'Tamanho', padrao: 5, valores: [[4, '4×4'], [5, '5×5'], [7, '7×7']] }, NIVEL],
@@ -32,9 +33,10 @@ export default {
     return { t: livres.map((t) => [entrega(t), t]).sort((a, b) => a[0] - b[0])[0][1] };
   },
   pontos: (v) => v.pts,
+  mostraDica: (m) => ({ casas: [m.t], txt: 'Este traço parece bom.' }),
   desenhar(v, ctx) {
     const { n } = v, h = n * (n + 1), cel = [];
-    const traco = (t, em) => { const p = v.tr[t]; return `<button class="tr ${em ? 'em' : 'de'} ${p ? 'feito' : ''} ${v.ult === t ? 'ult' : ''}" ${p ? `style="--cor:${ctx.jog(p).cor}"` : ''} data-k="t${t}" ${p || !ctx.minhaVez ? 'aria-disabled="true"' : `data-m="${jm({ t })}"`} aria-label="Traço ${em ? 'em pé' : 'deitado'} ${t + 1}${p ? ', feito' : ''}"></button>`; };
+    const traco = (t, em) => { const p = v.tr[t]; return `<button class="tr ${em ? 'em' : 'de'} ${p ? 'feito' : ''} ${v.ult === t ? 'ult' : ''} ${ctx.dica?.casas?.includes(t) ? 'dicaC' : ''}" ${p ? `style="--cor:${ctx.jog(p).cor}"` : ''} data-k="t${t}" ${p || !ctx.minhaVez ? 'aria-disabled="true"' : `data-m="${jm({ t })}"`} aria-label="Traço ${em ? 'em pé' : 'deitado'} ${t + 1}${p ? ', feito' : ''}"></button>`; };
     for (let l = 0; l <= n; l++) {
       for (let c = 0; c < n; c++) cel.push('<i class="pt"></i>', traco(l * n + c, false));
       cel.push('<i class="pt"></i>');

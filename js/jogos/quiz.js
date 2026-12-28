@@ -1,5 +1,5 @@
-import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm, seq } from '../util.js';
-import { PERGUNTAS } from '../dados/perguntas.js';
+import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm, seq } from '../util.js?v=a4bfa590';
+import { PERGUNTAS } from '../dados/perguntas.js?v=a4bfa590';
 
 const MOSTRA = 5000;
 function conta(dificil) {

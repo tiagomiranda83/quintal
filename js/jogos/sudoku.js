@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js';
+import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=a4bfa590';
 
 const TIPOS = {
   '4': { n: 4, bl: 2, bc: 2, vazias: 8 }, '6': { n: 6, bl: 2, bc: 3, vazias: 19 },
@@ -78,6 +78,7 @@ export default {
   demora: (e, pid, op) => ({ facil: 14000, medio: 9000, dificil: 5000 }[op.nivel]) * (0.6 + Math.random() * 0.8),
   pontos: (v) => v.pts,
   status: (v) => (v.fim ? '' : v.modo === 'juntos' ? `Faltam ${vazias(v.tab)} casas` : `Corrida: faltam ${vazias(v.tab)} casas para você`),
+  dica(e, pid) { const t = e.tabs[chave(e, pid)], i = seq(t.length).filter((x) => !t[x]).sort((a, b) => podem(e, t, a).length - podem(e, t, b).length)[0]; return { m: { i, v: e.sol[i] }, txt: `Linha ${((i / e.n) | 0) + 1}, coluna ${(i % e.n) + 1}: só cabe o ${e.sol[i]}.` }; },
   desenhar(v, ctx) {
     const { notas = {}, lapis } = ctx.local, { n, bl, bc } = v, sel = ctx.local.sel, T = v, val = sel != null ? v.tab[sel] : 0;
     const joga = v.js.includes(ctx.eu) && !v.fim;

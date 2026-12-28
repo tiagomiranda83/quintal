@@ -1,4 +1,4 @@
-import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm, seq, sorteia } from '../util.js';
+import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=a4bfa590';
 
 // Murdoku simples: uma pessoa por linha e por coluna, cada suspeito com sua pista,
 // e o culpado é quem ficou sozinho com a vítima no mesmo cômodo.
@@ -128,6 +128,7 @@ export default {
   demora: (e, pid, op) => ({ facil: 45000, medio: 28000, dificil: 15000 }[op.nivel]) * (0.7 + Math.random() * 0.6),
   pontos: (v) => (v.modo === 'corrida' ? v.postos : null),
   status: (v) => (v.fim ? '' : v.tab.includes(null) ? 'Quem estava sozinho com a vítima?' : 'Todos no lugar. Quem é o culpado?'),
+  dica(e, pid) { const { pos, culpado } = e.caso, t = e.tabs[chave(e, pid)], k = seq(pos.length).find((x) => t[x] !== pos[x]); if (k === undefined) return { m: { acusa: culpado }, txt: '' }; const o = t.findIndex((x, j) => x === pos[k] && j !== k); return o >= 0 ? { m: { tira: o }, txt: 'Alguém estava no lugar errado: tirei do mapa.' } : { m: { p: k, i: pos[k] }, txt: `Coloquei ${k < pos.length - 1 ? GENTE[k][1] : 'a vítima'} no lugar certo.` }; },
   desenhar(v, ctx) {
     const { n } = v, joga = v.js.includes(ctx.eu) && !v.fim, sel = ctx.local.sel, todos = [...GENTE.slice(0, n - 1), VITIMA];
     const nl = v.tab.map((x) => (x === null ? -1 : (x / n) | 0)), nc = v.tab.map((x) => (x === null ? -1 : x % n));

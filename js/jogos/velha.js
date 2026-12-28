@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js';
+import { NIVEL, acaso, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=a4bfa590';
 
 const LINHAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const linhaDe = (t) => LINHAS.find(([a, b, c]) => t[a] && t[a] === t[b] && t[a] === t[c]);
@@ -25,6 +25,7 @@ function valor(e, pid, prof) { // valor da posição para quem vai jogar
 
 export default {
   id: 'velha', nome: 'Jogo da velha', cor: '#FFC21A', min: 2, max: 2, aparelho: true,
+  volta: true,
   resumo: 'Três em linha. No modo “some”, a marca mais antiga desaparece e nunca dá velha.',
   regras: ['Cada pessoa marca uma casa por vez.', 'Ganha quem fizer três em linha: deitada, em pé ou na diagonal.', 'No modo “some”, cada um só tem 3 marcas: ao pôr a quarta, a mais antiga sai. Ela fica clarinha para avisar.'],
   opcoes: [{ id: 'modo', nome: 'Modo', padrao: 'classica', valores: [['classica', 'Clássico'], ['some', 'A marca some']] }, NIVEL],
@@ -49,6 +50,7 @@ export default {
     const max = Math.max(...notas.map((n) => n[1]));
     return { i: sorteia(notas.filter((n) => n[1] === max))[0] };
   },
+  mostraDica: (m) => ({ casas: [m.i], txt: 'Experimente esta casa.' }),
   desenhar(v, ctx) {
     const marcas = (pid, extra = '') => v.js.indexOf(pid) === 0
       ? `<svg class="marca ${extra}" viewBox="0 0 100 100" style="color:${ctx.jog(pid).cor}"><path d="M24 24 76 76M76 24 24 76"/></svg>`
@@ -56,7 +58,7 @@ export default {
     return `<div class="velha">${v.tab.map((p, i) => {
       const vaiSumir = v.modo === 'some' && p && v.fila[p].length === 3 && v.fila[p][0] === i && !v.fim && p === v.atual;
       const nome = p ? esc(ctx.jog(p).nome) : 'vazia';
-      return `<button data-k="c${i}" data-m="${jm({ i })}" ${p || !ctx.minhaVez ? 'aria-disabled="true"' : ''} class="${v.linha?.includes(i) ? 'ganhou' : ''}" aria-label="Casa ${i + 1}, ${nome}">${p ? marcas(p, (vaiSumir ? 'some ' : '') + (ctx.novo && v.ult === i ? 'surge' : '')) : ''}</button>`;
+      return `<button data-k="c${i}" data-m="${jm({ i })}" ${p || !ctx.minhaVez ? 'aria-disabled="true"' : ''} class="${v.linha?.includes(i) ? 'ganhou' : ''} ${ctx.dica?.casas?.includes(i) ? 'dicaC' : ''}" aria-label="Casa ${i + 1}, ${nome}">${p ? marcas(p, (vaiSumir ? 'some ' : '') + (ctx.novo && v.ult === i ? 'surge' : '')) : ''}</button>`;
     }).join('')}</div>`;
   },
 };

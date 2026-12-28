@@ -1,4 +1,4 @@
-import { NIVEL, erro, esc, jm, seq, sorteia } from '../util.js';
+import { NIVEL, erro, esc, jm, seq, sorteia } from '../util.js?v=a4bfa590';
 
 // Regras brasileiras: tabuleiro 8x8, dama voadora, captura obrigatória e pela maioria.
 // Casas 0..63. Peças: 1 pedra / 2 dama de quem começa; -1 / -2 do outro lado.
@@ -89,6 +89,7 @@ const lado = (e, pid) => (pid === e.js[0] ? 1 : -1);
 export default {
   id: 'damas', nome: 'Damas', cor: '#FF8477', min: 2, max: 2, aparelho: true,
   empate: true,
+  volta: true,
   resumo: 'Regras brasileiras: comer é obrigatório, e a dama anda a diagonal toda.',
   regras: ['As pedras andam uma casa na diagonal, só para a frente.', 'Se der para comer, tem que comer — e pelo caminho que come mais peças. Pedra também come para trás.', 'Chegou à última linha, virou dama. A dama anda e come de longe.', 'Perde quem ficar sem peças ou sem jogada. Vinte lances de cada lado só com damas, sem comer, dá empate.'],
   opcoes: [NIVEL],
@@ -123,6 +124,7 @@ export default {
     return { caminho: sorteia(notas.filter((n) => n[1] === max))[0].caminho };
   },
   aceitaEmpate(e, pid) { const n = avalia(e.b, lado(e, pid)); return n < -90 || (e.parado > 12 && n < 60); },
+  mostraDica: (m) => ({ casas: m.caminho, txt: 'Experimente este caminho.' }),
   desenhar(v, ctx) {
     const vira = ctx.eu === v.js[1] && !ctx.varios, cam = ctx.local.cam || [];
     const possiveis = ctx.minhaVez ? v.lances : [];
@@ -134,12 +136,12 @@ export default {
       const p = cam.length > 1 ? (i === cam[0] ? 0 : i === cam.at(-1) ? v.b[cam[0]] : v.b[i]) : v.b[i];
       if (!p) return '';
       const j = ctx.jog(v.js[p > 0 ? 0 : 1]);
-      return `<b class="pedra ${Math.abs(p) === 2 ? 'dama' : ''}" style="--cor:${j.cor}">${Math.abs(p) === 2 ? '<svg viewBox="0 0 24 24"><path d="M4 18h16l1.5-10-5 3.5L12 5l-4.500 6.500-5-3.500z"/></svg>' : ''}</b>`;
+      return `<b data-av="${esc(j.avatar)}" class="pedra ${Math.abs(p) === 2 ? 'dama' : ''}" style="--cor:${j.cor}">${Math.abs(p) === 2 ? '<svg viewBox="0 0 24 24"><path d="M4 18h16l1.5-10-5 3.5L12 5l-4.500 6.500-5-3.500z"/></svg>' : ''}</b>`;
     };
     return `<div class="damas">${(vira ? seq(64).reverse() : seq(64)).map((i) => {
       const escura = ((i >> 3) + (i & 7)) % 2 === 1;
       if (!escura) return '<span></span>';
-      const cl = [cam.includes(i) ? 'sel' : '', alvos.has(i) ? 'alvo' : '', !cam.length && come && pegaveis.has(i) ? 'deve' : '', v.ult.includes(i) ? 'ult' : ''].join(' ');
+      const cl = [cam.includes(i) ? 'sel' : '', alvos.has(i) ? 'alvo' : '', !cam.length && come && pegaveis.has(i) ? 'deve' : '', v.ult.includes(i) ? 'ult' : '', ctx.dica?.casas?.includes(i) ? 'dicaC' : ''].join(' ');
       const p = v.b[i];
       return `<button class="${cl}" data-k="d${i}" data-a="casa" data-x="${i}" ${ctx.minhaVez ? '' : 'aria-disabled="true"'} aria-label="${String.fromCharCode(65 + (i & 7))}${8 - (i >> 3)}, ${p ? (Math.abs(p) === 2 ? 'dama de ' : 'pedra de ') : 'vazia'}${p ? esc(ctx.nome(v.js[p > 0 ? 0 : 1])) : ''}">${peca(i)}</button>`;
     }).join('')}</div>${come ? '<p class="dica">Tem peça para comer. É obrigatório!</p>' : ''}`;

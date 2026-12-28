@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, inteiro, jm, seq, sorteia } from '../util.js';
+import { NIVEL, acaso, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=a4bfa590';
 
 // 25 lugares numa cidade 5x5; RUAS diz quem é vizinho de quem.
 const LUGARES = [['🗼', 'Farol'], ['🏖️', 'Praia'], ['🍦', 'Sorveteria'], ['⚓', 'Porto'], ['🏰', 'Castelo'], ['🏨', 'Hotel'], ['🏫', 'Escola'], ['🥖', 'Padaria'], ['🏦', 'Banco'], ['🎡', 'Parque'], ['🚉', 'Estação'], ['📚', 'Biblioteca'], ['⛲', 'Praça'], ['🏛️', 'Museu'], ['🍕', 'Pizzaria'], ['🚜', 'Fazenda'], ['🛒', 'Mercado'], ['🎬', 'Cinema'], ['🏥', 'Hospital'], ['📮', 'Correio'], ['🦆', 'Lago'], ['🎪', 'Circo'], ['🏟️', 'Estádio'], ['🍉', 'Feira'], ['🔧', 'Oficina']];

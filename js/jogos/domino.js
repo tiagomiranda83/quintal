@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, esc, inteiro, jm, lista, pintas, seq } from '../util.js';
+import { NIVEL, embaralha, erro, esc, inteiro, jm, lista, pintas, seq } from '../util.js?v=a4bfa590';
 
 const soma = (m) => m.reduce((n, [a, b]) => n + a + b, 0);
 const time = (e, pid) => (e.duplas ? e.js.indexOf(pid) % 2 : e.js.indexOf(pid));

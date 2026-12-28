@@ -1,4 +1,5 @@
-import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js';
+import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=a4bfa590';
+import { visual } from '../aparencia.js?v=a4bfa590';
 
 // Casas 0..63 a partir de a8. Peças: 1 peão, 2 cavalo, 3 bispo, 4 torre, 5 dama, 6 rei; pretas negativas.
 const CAV = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
@@ -140,10 +141,21 @@ const F = {
   5: '<path d="M9 13l6 11 1-14 6.500 12L29 10l1 14 6-11-5 23H14z"/><circle cx="9" cy="12" r="2.300"/><circle cx="16" cy="8.500" r="2.300"/><circle cx="29" cy="8.500" r="2.300"/><circle cx="36" cy="12" r="2.300"/>',
   6: '<path class="risco" d="M22.500 3v9M18.500 7h8"/><path d="M22.500 12c4 0 5 4 3 8 5-6 12-1 10 5-1 4-5 6-5 11h-16c0-5-4-7-5-11-2-6 5-11 10-5-2-4-1-8 3-8z"/>',
 };
-const peca = (p) => `<svg class="xp ${p > 0 ? 'branca' : 'preta'}" viewBox="0 0 45 45">${F[Math.abs(p)]}<path d="M10 36h25v5H10z"/></svg>`;
+// Segundo desenho, mais geométrico
+const F2 = {
+  1: '<circle cx="22.500" cy="16" r="6.500"/><path d="M16.500 36c0-7 2-10 6-13 4 3 6 6 6 13z"/>', 2: '<path d="M14 36V22L24 9l3 5 7 4v7l-9-1-3 5v7z"/><circle class="olho" cx="25.500" cy="17.500" r="1.400"/>',
+  3: '<path d="M22.500 6L32 21l-5 7v8h-9v-8l-5-7z"/><path class="risco" d="M22.500 13v11"/>', 4: '<path d="M13 9h5v5h2.500V9h4v5H27V9h5v11h-3v16H16V20h-3z"/>',
+  5: '<path d="M10 11l7 9 5.500-13L28 20l7-9-4 25H14z"/><circle cx="22.500" cy="27" r="2.500" class="olho"/>', 6: '<path d="M20.500 4h4v4h4v4h-4v4h7l3 7-5 13h-14l-5-13 3-7h7v-4h-4V8h4z"/>',
+};
+export const peca = (p, forma = visual.forma) => {
+  const t = Math.abs(p), c = p > 0 ? 'branca' : 'preta';
+  if (forma === 'letras') return `<svg class="xp ${c}" viewBox="0 0 45 45"><circle cx="22.500" cy="23" r="16.500"/><text x="22.500" y="31" text-anchor="middle">${' PCBTDR'[t]}</text></svg>`;
+  return `<svg class="xp ${c}" viewBox="0 0 45 45">${(forma === 'moderno' ? F2 : F)[t]}<path d="M10 36h25v5H10z"/></svg>`;
+};
 
 export default {
   id: 'xadrez', nome: 'Xadrez', cor: '#E8C9A0', min: 2, max: 2, aparelho: true, empate: true,
+  volta: true,
   resumo: 'O clássico, com roque, en passant e promoção. Dá para oferecer empate.',
   regras: ['As brancas começam. Quem começa muda a cada partida.', 'Toque numa peça para ver aonde ela pode ir.', 'Roque: mova o rei duas casas para o lado da torre.', 'Peão que chega à última fileira, andando ou capturando, é promovido: você escolhe dama, torre, bispo ou cavalo.', 'Empata por afogamento, falta de peças para o mate, posição repetida três vezes, 50 lances sem captura nem peão, ou acordo.'],
   opcoes: [NIVEL],
@@ -174,6 +186,7 @@ export default {
     const cor = v.atual === v.js[0] ? 'brancas' : 'pretas';
     return `${v.xeque ? '<b>Xeque!</b> ' : ''}${ctx.minhaVez && !ctx.varios ? 'Sua vez' : `Vez de ${esc(ctx.nome(v.atual, true))}`} (${cor})`;
   },
+  mostraDica: ({ m }, e) => ({ casas: m.slice(0, 2), txt: `Pense em mover: ${NOMES[Math.abs(e.p.b[m[0]])]} de ${casa(m[0])} para ${casa(m[1])}.` }),
   desenhar(v, ctx) {
     const vira = ctx.eu === v.js[1] && !ctx.varios, { sel, promo } = ctx.local;
     const meus = ctx.minhaVez ? v.lances : [], alvos = new Set(meus.filter((m) => m[0] === sel).map((m) => m[1]));
@@ -183,7 +196,7 @@ export default {
     const cima = vira ? 1 : -1;
     return `<div class="perdidas">${perdidas(cima)}</div><div class="tabX"><div class="xadrez">${(vira ? seq(64).reverse() : seq(64)).map((i, k) => {
       const p = v.b[i], esc2 = ((i >> 3) + (i & 7)) % 2;
-      const cl = [esc2 ? 'e' : 'c', sel === i ? 'sel' : '', alvos.has(i) ? (p ? 'come' : 'alvo') : '', v.ult && (v.ult[0] === i || v.ult[1] === i) ? 'ult' : '', rei === i ? 'xeque' : ''].join(' ');
+      const cl = [esc2 ? 'e' : 'c', sel === i ? 'sel' : '', alvos.has(i) ? (p ? 'come' : 'alvo') : '', v.ult && (v.ult[0] === i || v.ult[1] === i) ? 'ult' : '', rei === i ? 'xeque' : '', ctx.dica?.casas?.includes(i) ? 'dicaC' : ''].join(' ');
       return `<button class="${cl}" data-k="x${i}" data-a="casa" data-x="${i}" ${ctx.minhaVez ? '' : 'aria-disabled="true"'} aria-label="${casa(i)}, ${p ? `${NOMES[Math.abs(p)]} ${p > 0 ? 'branco' : 'preto'}` : 'vazia'}">${k % 8 === 0 ? `<i class="num">${8 - (i >> 3)}</i>` : ''}${k > 55 ? `<i class="let">${'abcdefgh'[i & 7]}</i>` : ''}${p ? peca(p) : ''}</button>`;
     }).join('')}</div>
     ${promo && ctx.minhaVez ? `<div class="veu"><div class="papel promo" role="dialog" aria-label="Promoção do peão"><p><b>Promoção!</b> Seu peão vira:</p>${[5, 4, 3, 2].map((t) => `<button data-m="${jm({ m: [...promo, t] })}" aria-label="${NOMES[t]}">${peca(t * (v.atual === v.js[0] ? 1 : -1))}<small>${NOMES[t]}</small></button>`).join('')}<button class="volta" data-a="desfaz">Escolher outro lance</button></div></div>` : ''}</div><div class="perdidas">${perdidas(-cima)}</div>`;

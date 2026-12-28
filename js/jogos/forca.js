@@ -1,5 +1,5 @@
-import { NIVEL, erro, esc, jm, proximo, semAcento, sorteia } from '../util.js';
-import { PALAVRAS } from '../dados/palavras.js';
+import { NIVEL, erro, esc, jm, proximo, semAcento, sorteia } from '../util.js?v=a4bfa590';
+import { PALAVRAS } from '../dados/palavras.js?v=a4bfa590';
 
 const ABC = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 const FREQ = [...'AEORISNTDCMLUPVGBHFQZJXYKW'];

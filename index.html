@@ -4,23 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com http://localhost:* ws://localhost:*">
-<meta name="theme-color" content="#1b7a59">
+<meta name="theme-color" content="#103843">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<meta name="apple-mobile-web-app-title" content="Quintal">
 <meta name="description" content="Jogos para jogar em família e com amigos: crie uma sala, mande o link e pronto.">
 <meta property="og:title" content="Quintal: jogos para jogar junto">
 <meta property="og:description" content="Abra o link, escolha um apelido e entre na brincadeira.">
 <meta name="robots" content="noindex">
 <title>Quintal: jogos para jogar junto</title>
 <link rel="icon" href="icone.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilo.css">
-<script src="vendor/peerjs.min.js" defer></script>
-<script src="vendor/qrcode.js" defer></script>
-<script src="js/app.js" type="module"></script>
+<link rel="stylesheet" href="css/estilo.css?v=a4bfa590">
+<script src="vendor/peerjs.min.js?v=a4bfa590" defer></script>
+<script src="vendor/qrcode.js?v=a4bfa590" defer></script>
+<script src="js/app.js?v=a4bfa590" type="module"></script>
 </head>
 <body>
 <div id="app"><p class="carregando">Abrindo o quintal…</p></div>
 <div id="voo" aria-hidden="true"></div>
 <div id="aviso" role="status" aria-live="polite"></div>
 <dialog id="perfil"></dialog>
+<dialog id="visual" aria-label="Aparência"></dialog>
 <noscript>Este site precisa de JavaScript ligado para funcionar.</noscript>
 </body>
 </html>

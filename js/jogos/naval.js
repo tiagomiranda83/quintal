@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js';
+import { NIVEL, acaso, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=a4bfa590';
 
 const MAPAS = { 8: [4, 3, 2, 2], 10: [5, 4, 3, 3, 2] };
 const letra = (i, n) => `${String.fromCharCode(65 + (i % n))}${((i / n) | 0) + 1}`;

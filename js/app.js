@@ -1,12 +1,20 @@
-import { JOGOS, ORDEM } from './jogos/lista.js';
-import { Convidado, Dono, MAX_GENTE } from './sala.js';
-import { desenho, cena } from './desenhos.js';
-import { FICHA, TIPOS } from './catalogo.js';
-import { monta } from './monta.js';
-import { AVATARES, REACOES, acaso, esc, lista } from './util.js';
+import { JOGOS, ORDEM } from './jogos/lista.js?v=a4bfa590';
+import { Convidado, Dono, MAX_GENTE } from './sala.js?v=a4bfa590';
+import { desenho, cena } from './desenhos.js?v=a4bfa590';
+import { FICHA, TIPOS } from './catalogo.js?v=a4bfa590';
+import { monta } from './monta.js?v=a4bfa590';
+import { carrega, muda, painel } from './aparencia.js?v=a4bfa590';
+import { peca } from './jogos/xadrez.js?v=a4bfa590';
+import { cidade as cenaCidade } from './cenario.js?v=a4bfa590';
+import { CIDADES } from './dados/cidades.js?v=a4bfa590';
+import { patente } from './jogos/rastro.js?v=a4bfa590';
+import { AVATARES, REACOES, acaso, esc, lista } from './util.js?v=a4bfa590';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
+carrega();
+const corTipo = (t) => `var(--t${TIPOS.indexOf(t) % 6 + 1})`, corJogo = (id) => corTipo(TIPOS.find((t) => t.jogos.includes(id)));
+const comuns = TIPOS.filter((t) => !t.especial);
 const guarda = {
   ler(k, onde = localStorage) { try { return JSON.parse(onde.getItem(k)); } catch { return null; } },
   por(k, v, onde = localStorage) { try { onde.setItem(k, JSON.stringify(v)); } catch { /* navegação privada */ } },
@@ -59,7 +67,7 @@ function confete() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   for (let i = 0; i < 40; i++) {
     const c = document.createElement('i');
-    c.style.cssText = `left:${acaso(100)}%;background:${['#FF5A4E', '#FFC21A', '#2F7BFF', '#FF6FB5', '#fff'][i % 5]};animation-delay:${acaso(500)}ms;--g:${acaso(720) - 360}deg`;
+    c.style.cssText = `left:${acaso(100)}%;background:${`var(--t${(i % 6) + 1})`};animation-delay:${acaso(500)}ms;--g:${acaso(720) - 360}deg`;
     $('#voo').append(c); setTimeout(() => c.remove(), 3200);
   }
 }
@@ -151,11 +159,12 @@ function chegou(f) {
   if (f.partida !== ultimaPartida) { local = {}; ultimaPartida = f.partida; }
   if (f.fase !== antes?.fase || (f.partida !== antes?.partida && antes)) scrollTo(0, 0);
   const v = JSON.stringify({ ...f.v, resta: 0 }), novo = v !== ultimoV; ultimoV = v;
+  if (f.fim && antes && !antes.fim) JOGOS[f.jogo].terminou?.(f.v, { eu: f.eu }, guarda);
   const minha = f.vez.includes(f.eu), era = antes?.partida === f.partida && antes?.vez.includes(antes.eu) && antes.eu === f.eu;
   if (f.fim && !antes?.fim && antes) {
     const ganhei = f.fim.venceu.some((p) => p === f.eu || (sala.souDono && sala.daqui(p)));
     toca(ganhei ? [523, 659, 784, 1047] : [392, 330]); if (ganhei) confete();
-  } else if (minha && !era) toca([660]);
+  } else if (minha && !era && !JOGOS[f.jogo].ritmo) { toca([660]); if (som && antes?.fase === 'jogo') navigator.vibrate?.(25); }
   desenha(novo);
 }
 
@@ -163,6 +172,7 @@ function chegou(f) {
 function desenhaCasa() {
   const ultimo = guarda.ler('quintal-ultimo');
   const turma = guarda.ler('quintal-turma'), visita = guarda.ler('quintal-visita');
+  const carreira = guarda.ler('quintal-carreira'), destaque = CIDADES[Math.floor(Date.now() / 86400000) % CIDADES.length];
   const gente = (turma?.jogs || []).filter((j) => j.id !== 'p1');
   const cartoes = [
     visita && `<p><span>Sala de <b>${esc(visita.dono)}</b></span> <button class="bt" data-g="visita" data-x="${esc(visita.cod)}">Voltar para a sala</button></p>`,
@@ -172,22 +182,21 @@ function desenhaCasa() {
       <div class="entrada"><form data-s="codigo"><label for="cod">Já tem sala?</label><input id="cod" name="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código" required pattern="[A-Za-z]{5}" title="As cinco letras do código"><button class="bt">Entrar</button></form>
       ${perfil ? `<button class="eu" data-g="perfil"><span>${esc(perfil.avatar)}</span>${esc(perfil.nome)}<small>trocar</small></button>` : ''}</div></header>
     ${cartoes.length ? `<section class="voltar papel">${cartoes.join('')}</section>` : ''}
-    <main class="amarelinha">${TIPOS.map((t, i) => `<button class="casa p${i}" style="--cor:${t.cor}" data-g="tipo" data-x="${t.id}"><i class="num" aria-hidden="true">${i + 1}</i>${cena(t.id)}<b>${t.nome}</b><small>${t.jogos.length} jogos</small>${t.jogos.includes(ultimo) ? '<svg class="pedrinha" viewBox="0 0 40 30" role="img" aria-label="Você jogou aqui por último"><path d="M5 20C3 9 13 3 22 4s16 7 14 16-27 11-31 0z"/><path d="M13 11c3-3 7-3 10-2"/></svg>' : ''}</button>`).join('')}
-      <button class="ceu" data-g="surpresa"><b>Céu</b><small>Não sabe o que jogar?<br><u>Sortear um jogo</u></small></button></main>
-    <footer class="rodape">${ORDEM.length} jogos. Faltou gente? O computador completa a roda em quase todos.</footer>`;
+    <main class="amarelinha">${comuns.map((t, i) => `<button class="casa p${i}" style="--cor:${corTipo(t)}" data-g="tipo" data-x="${t.id}"><i class="num" aria-hidden="true">${i + 1}</i>${cena(t.id)}<b>${t.nome}</b><small>${t.jogos.length} jogos</small>${t.jogos.includes(ultimo) ? '<svg class="pedrinha" viewBox="0 0 40 30" role="img" aria-label="Você jogou aqui por último"><path d="M5 20C3 9 13 3 22 4s16 7 14 16-27 11-31 0z"/><path d="M13 11c3-3 7-3 10-2"/></svg>' : ''}</button>`).join('')}
+      <button class="ceu" data-g="abrir" data-x="rastro">${cenaCidade(destaque, 19)}<span><b>Rastro da Miragem</b><small>${carreira ? `${patente(carreira.casos)}: ${carreira.selos.length} de ${CIDADES.length} carimbos` : 'Um tesouro sumiu. Siga as pistas pelo mundo.'}</small><u>Aceitar um caso</u></span></button></main>
+    <footer class="rodape"><p>${ORDEM.length} jogos. Faltou gente? O computador completa a roda em quase todos.</p><div class="linha"><button class="bt claro" data-g="surpresa">Sortear um jogo</button><button class="bt claro" data-g="visual">Mudar cores e peças</button></div></footer>`;
 }
 // Página de um tipo: cada jogo com o que exercita, para quem é e como se joga
 function desenhaTipo(t) {
-  const i = TIPOS.indexOf(t);
-  app.innerHTML = `<header class="topo tipo" style="--cor:${t.cor}"><button class="volta" data-g="casa">Todos os tipos</button><div class="tituloT">${cena(t.id)}<div><h1>${t.nome}</h1><p>${t.frase}</p></div></div></header>
+  app.innerHTML = `<header class="topo tipo" style="--cor:${corTipo(t)}"><button class="volta" data-g="casa">Todos os tipos</button><div class="tituloT">${cena(t.id)}<div><h1>${t.nome}</h1><p>${t.frase}</p></div></div></header>
     <main class="fichas">${t.jogos.map((id) => {
       const G = JOGOS[id], [idade, tempo, treina] = FICHA[id];
-      return `<article class="papel ficha"><div class="capa" style="--cor:${G.cor}">${desenho(id)}</div><div class="corpo"><h2>${G.nome}</h2><p>${G.resumo}</p>
+      return `<article class="papel ficha"><div class="capa" style="--cor:${corTipo(t)}">${desenho(id)}</div><div class="corpo"><h2>${G.nome}</h2><p>${G.resumo}</p>
         <dl><div><dt>Exercita</dt><dd>${treina}</dd></div><div><dt>Idade</dt><dd>${idade}</dd></div><div><dt>Pessoas</dt><dd>${G.min === G.max ? G.min : `${G.min} a ${G.max}`}</dd></div><div><dt>Duração</dt><dd>${tempo}</dd></div></dl>
         <div class="acoesF"><button class="bt" data-g="abrir" data-x="${id}">Jogar</button><button class="discreto" data-g="ficha" data-x="${id}" data-k="f${id}" aria-expanded="false" aria-controls="regras-${id}">Como se joga</button></div>
         <ul class="passos" id="regras-${id}" hidden>${G.regras.map((r) => `<li>${r}</li>`).join('')}</ul></div></article>`;
     }).join('')}</main>
-    <nav class="outrosT" aria-label="Outros tipos">${TIPOS.filter((x) => x !== t).map((x) => `<button data-g="tipo" data-x="${x.id}" style="--cor:${x.cor}">${x.nome}</button>`).join('')}</nav>`;
+    <nav class="outrosT" aria-label="Outros tipos">${comuns.filter((x) => x !== t).map((x) => `<button data-g="tipo" data-x="${x.id}" style="--cor:${corTipo(x)}">${x.nome}</button>`).join('')}</nav>`;
 }
 const jogador = (id) => foto.jogs.find((j) => j.id === id) || { id, nome: 'Alguém', avatar: '👤', cor: '#888' };
 const varios = () => sala.souDono && foto.quem.filter((p) => sala.daqui(p)).length > 1;
@@ -197,14 +206,20 @@ function contexto(novo) {
   return {
     eu: foto.eu, minhaVez, novo, varios: varios(), local, jog: jogador, avisar,
     nome: (p, sempre) => (p === foto.eu && !sempre && !varios() ? 'Você' : jogador(p).nome),
-    jogar: (m) => sala.enviar(m), redesenhar: () => desenha(false),
+    jogar: (m) => sala.enviar(m), redesenhar: () => desenha(false), dica: foto.ajuda, toca, guarda,
+    depois: (ms, f) => { const p = foto.partida; setTimeout(() => { if (foto?.partida === p) { f(); desenha(false); } }, ms); },
   };
 }
 const visaoAgora = () => (foto.v?.resta != null ? { ...foto.v, resta: Math.max(0, foto.v.resta - (Date.now() - fotoEm)) } : foto.v);
 
+const IC = {
+  regras: '<circle cx="12" cy="12" r="9.500"/><path d="M9 9.500c0-4 6-4 6-.500 0 2.500-3 2.500-3 5M12 17.500v.100"/>', visual: '<path d="M12 2.500a9.500 9.500 0 1 0 0 19c2 0 2-1.500 1.200-2.600-1-1.500 0-3 1.800-3h2.500c2.500 0 4-1.700 4-4.200 0-5-4.200-9.200-9.500-9.200z"/><path d="M7.500 12v.100M9.500 7.500v.100M14.500 7.500v.100M17 11.500v.100"/>',
+  som: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9c1.500 1.500 1.500 4.500 0 6M18 6.500c3 3 3 8 0 11"/>', mudo: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>', tela: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', sair: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
+};
+const icone = (g, ic, nome, extra = '') => `<button data-g="${g}" data-k="b${g}" title="${nome}" aria-label="${nome}" ${extra}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[ic]}</svg><span>${nome}</span></button>`;
 function barra() {
   return `<header class="barra"><button class="marca-site" data-g="sair" aria-label="Sair da sala">Quintal</button><b>${JOGOS[foto.jogo].nome}</b>
-    <span>${foto.rede === 'on' && foto.cod ? `<i class="cod">${foto.cod}</i>` : ''}<button data-g="regras" aria-expanded="${regrasAbertas}">Regras</button><button data-g="som" aria-pressed="${som}">Som ${som ? 'ligado' : 'desligado'}</button><button data-g="sair">Sair</button></span></header>
+    <span>${foto.rede === 'on' && foto.cod ? `<i class="cod">${foto.cod}</i>` : ''}${icone('regras', 'regras', 'Regras', `aria-expanded="${regrasAbertas}"`)}${icone('visual', 'visual', 'Aparência')}${icone('som', som ? 'som' : 'mudo', som ? 'Som' : 'Mudo', `aria-pressed="${som}"`)}${document.fullscreenEnabled ? icone('tela', 'tela', 'Tela cheia') : ''}${icone('sair', 'sair', 'Sair')}</span></header>
     ${regrasAbertas ? `<section class="papel regras"><ul>${JOGOS[foto.jogo].regras.map((r) => `<li>${r}</li>`).join('')}</ul></section>` : ''}
     ${estado ? `<p class="faixa-aviso">${estado}</p>` : ''}${faixaVoto()}${faixaEmpate()}`;
 }
@@ -218,14 +233,14 @@ function faixaEmpate() {
   const o = foto.oferta;
   if (!o || foto.fase !== 'jogo') return '';
   const meu = (p) => (sala.souDono ? sala.daqui(p) : p === foto.eu), p = o.falta.find(meu), nome = (x) => esc(jogador(x).nome);
-  if (p) return `<p class="faixa-aviso">${nome(o.de)} oferece empate. ${varios() ? `${nome(p)}, aceita?` : 'Aceita?'} <button data-g="empatar" data-x="aceita:${p}">Aceitar</button> <button data-g="empatar" data-x="recusa:${p}">Seguir jogando</button></p>`;
-  return `<p class="faixa-aviso">${meu(o.de) ? 'Empate oferecido' : `${nome(o.de)} ofereceu empate`}. Falta a resposta de ${esc(lista(o.falta.map((x) => jogador(x).nome)))}.</p>`;
+  if (p) return `<p class="faixa-aviso">${nome(o.de)} ${o.tipo === 'volta' ? 'quer voltar o último lance' : 'oferece empate'}. ${varios() ? `${nome(p)}, aceita?` : 'Aceita?'} <button data-g="empatar" data-x="aceita:${p}">Aceitar</button> <button data-g="empatar" data-x="recusa:${p}">Seguir jogando</button></p>`;
+  return `<p class="faixa-aviso">${o.tipo === 'volta' ? (meu(o.de) ? 'Você pediu para voltar' : `${nome(o.de)} pediu para voltar`) : meu(o.de) ? 'Empate oferecido' : `${nome(o.de)} ofereceu empate`}. Falta a resposta de ${esc(lista(o.falta.map((x) => jogador(x).nome)))}.</p>`;
 }
 const euMesmo = () => (sala.souDono ? 'p1' : foto.eu);
 // Todos os jogos: quem criou a sala escolhe, os outros sugerem.
 function grade() {
   const quem = (id) => Object.entries(foto.sug).filter(([, x]) => x === id).map(([p]) => esc(jogador(p).avatar)).join('');
-  return `<section class="porTipo">${TIPOS.map((t) => `<h3>${t.nome}</h3><div class="escolha">${t.jogos.map((id) => JOGOS[id]).map((g) => `<button data-g="${sala.souDono ? 'jogo' : 'sugerir'}" data-x="${g.id}" data-k="e${g.id}" style="--cor:${g.cor}" ${g.id === (sala.souDono ? foto.jogo : foto.sug[foto.eu]) ? 'aria-current="true"' : ''}>${desenho(g.id)}<span>${g.nome}</span><em>${quem(g.id)}</em></button>`).join('')}</div>`).join('')}</section>`;
+  return `<section class="porTipo">${TIPOS.map((t) => `<h3>${t.nome}</h3><div class="escolha">${t.jogos.map((id) => JOGOS[id]).map((g) => `<button data-g="${sala.souDono ? 'jogo' : 'sugerir'}" data-x="${g.id}" data-k="e${g.id}" style="--cor:${corTipo(t)}" ${g.id === (sala.souDono ? foto.jogo : foto.sug[foto.eu]) ? 'aria-current="true"' : ''}>${desenho(g.id)}<span>${g.nome}</span><em>${quem(g.id)}</em></button>`).join('')}</div>`).join('')}</section>`;
 }
 function sugestoes() {
   const s = Object.entries(foto.sug);
@@ -248,7 +263,7 @@ function telaLobby() {
   const convite = !dono ? '' : foto.rede === 'on' ? `<section class="convite"><div class="qr">${qr}</div><div><p>Aponte a câmera, abra o link ou digite o código:</p><strong>${foto.cod}</strong><button class="bt" data-g="link" data-x="${esc(link)}">Enviar link</button><p class="miudo">Deixe esta tela aberta: a sala mora neste aparelho. O código é sempre o mesmo. <button class="discreto" data-g="codigo">Trocar código</button></p></div></section>`
     : foto.rede === 'abrindo' ? '<section class="convite"><p>Abrindo a sala…</p></section>'
       : `<section class="convite"><p>${foto.rede === 'erro' ? 'Não consegui abrir a sala. Verifique a internet e tente de novo.' : 'Cada um no seu aparelho, em casa ou longe.'}</p><button class="bt" data-g="convidar">Convidar por link</button></section>`;
-  return `${barra()}<main class="lobby" style="--cor:${G.cor}">
+  return `${barra()}<main class="lobby" style="--cor:${corJogo(G.id)}">
     <section class="cabeca">${desenho(G.id)}<div><h1>${G.nome}</h1><p>${G.resumo}</p><button class="troca" data-g="trocar" aria-expanded="${!!local.trocando}">${dono ? 'Trocar de jogo' : 'Sugerir outro jogo'}</button></div></section>
     ${sugestoes()}${local.trocando ? grade() : ''}
     ${convite}
@@ -256,6 +271,7 @@ function telaLobby() {
       ${dono && js.length < MAX_GENTE ? `<div class="linha"><button class="bt claro" data-g="pc">Pôr um robô</button>${G.aparelho ? '<button class="bt claro" data-g="local">Pôr alguém neste aparelho</button>' : ''}</div>` : ''}
       ${jogam > G.max ? `<p class="miudo">Jogam ${G.max} por vez. Os outros assistem e entram na próxima.</p>` : ''}</section>
     <section class="papel ajustes"><h2>Como vai ser</h2>${(G.opcoes || []).filter((o) => (!o.soComPc || (temPc && !G.semPc)) && (!o.so || o.so(foto.op))).map((o) => o.tipo === 'texto' ? `<label class="texto">${o.nome}${dono ? `<textarea data-op="${o.id}" data-k="o${o.id}" rows="6" placeholder="Pergunta; certa; errada; errada; errada">${esc(foto.op[o.id])}</textarea>` : '<small>Escritas por quem criou a sala.</small>'}<small>${o.ajuda}</small></label>` : `<fieldset ${dono ? '' : 'disabled'}><legend>${o.nome}</legend><div>${o.valores.map(([v, t]) => `<label><input type="radio" name="${o.id}" data-op="${o.id}" data-k="o${o.id}${v}" value='${JSON.stringify(v)}' ${foto.op[o.id] === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>${o.ajuda ? `<p class="miudo">${o.ajuda}</p>` : ''}</fieldset>`).join('')}</section></div>
+    <section class="papel regras"><h2>Como se joga</h2><ul>${G.regras.map((r) => `<li>${r}</li>`).join('')}</ul></section>
     ${painelPlacar()}
     <div class="comeca">${dono ? `<button class="bt grande" data-g="iniciar">${falta && G.semPc ? 'Convide mais alguém' : falta ? (falta === 1 ? 'Jogar contra o computador' : `Começar com ${falta} robôs`) : 'Começar'}</button>` : `<p class="tema">Esperando ${esc(jogador('p1').nome)} começar…</p>`}</div></main>`;
 }
@@ -279,6 +295,7 @@ function telaJogo(novo) {
     ${fim}${status ? `<p class="status ${ctx.minhaVez ? 'minha' : ''}" role="status">${status}</p>` : ''}
     ${caidos.map((j) => `<p class="faixa-aviso">${esc(j.nome)} está fora do ar. ${dono ? `<button data-g="assumir" data-x="${j.id}">Robô joga no lugar</button>` : ''}</p>`).join('')}
     <div class="mesa">${G.desenhar(v, ctx)}</div>
+    ${foto.podeVoltar || foto.podeDica ? `<div class="linha ferramentas">${foto.podeVoltar && !foto.oferta ? '<button class="bt claro" data-g="voltarLance" data-k="volta">Voltar lance</button>' : ''}${foto.podeDica ? '<button class="bt claro" data-g="dica" data-k="dica">Dica</button>' : ''}</div>` : ''}
     ${joga ? '' : '<p class="dica">Você está assistindo e entra na próxima partida.</p>'}
     <div class="reacoes">${REACOES.map((r) => `<button data-g="reacao" data-x="${r}" aria-label="Reagir com ${r}">${r}</button>`).join('')}</div>
     ${foto.fim ? '' : `<p class="linha">${G.empate && joga ? `${foto.oferta ? '' : '<button class="discreto" data-g="ofertar">Oferecer empate</button>'}${foto.quem.length === 2 ? '<button class="discreto" data-g="desistir">Desistir</button>' : ''}` : ''}${dono ? '<button class="discreto" data-g="parar">Parar esta partida</button>' : ''}</p>`}</main>`;
@@ -300,6 +317,8 @@ setInterval(contar, 500);
 // ---------- cliques ----------
 const GERAL = {
   abrir: (x) => abreMesa(x), casa, tipo: (x) => { location.hash = 'tipo=' + x; }, ficha(x) { const d = $(`#regras-${x}`), b = $(`[data-k="f${x}"]`); d.hidden = !d.hidden; b.setAttribute('aria-expanded', !d.hidden); }, denovo: (x) => { location.hash = 'sala=' + x; if (!sala) entra(x); },
+  visual() { const d = $('#visual'); d.innerHTML = painel(peca); d.showModal(); }, voltarLance: () => sala.pede('volta', foto.eu), dica: () => sala.pede('dica', foto.eu),
+  tela() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); },
   surpresa() { const gs = ORDEM.filter((g) => !g.semPc); abreMesa(gs[acaso(gs.length)].id); },
   async perfil() { await pedePerfil(); desenhaCasa(); },
   sair() { if (!foto || confirm(perguntaSair())) sai(); },
@@ -327,7 +346,18 @@ const GERAL = {
   lobby: () => sala.lobby(),
   parar() { if (confirm('Parar esta partida e voltar para a sala?')) sala.lobby(); },
 };
+$('#visual').addEventListener('change', (ev) => { muda(ev.target.name, ev.target.value); if (sala) desenha(false); });
+$('#visual').addEventListener('click', (ev) => { if (ev.target.id === 'visual') ev.target.close(); });
+// deslizar o dedo sobre o quadro
+let dedo = null;
+app.addEventListener('pointerdown', (ev) => { if (ev.target.closest('[data-desliza]')) dedo = [ev.clientX, ev.clientY]; });
+addEventListener('pointermove', (ev) => {
+  if (!dedo) return; const dx = ev.clientX - dedo[0], dy = ev.clientY - dedo[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
+  dedo = JOGOS[foto?.jogo]?.ritmo ? [ev.clientX, ev.clientY] : null; if (foto?.fase === 'jogo' && !foto.fim) JOGOS[foto.jogo].desliza?.(contexto(false), visaoAgora(), Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'd' : 'e') : dy > 0 ? 'b' : 'c');
+});
+addEventListener('pointerup', () => { dedo = null; });
 app.addEventListener('click', (ev) => {
+  if (foto?.fase === 'jogo' && !foto.fim && ev.target.closest('[data-mapa]')) return JOGOS[foto.jogo].toque?.(contexto(false), ev, visaoAgora());
   const b = ev.target.closest('button');
   if (!b || b.disabled || (b.type === 'submit' && b.form)) return;
   const { g, m, a, x } = b.dataset;

@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js';
+import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=a4bfa590';
 
 const TAM = { f: [8, 8, 9], m: [9, 11, 17], d: [10, 14, 28] };
 const viz = (C, L, i) => { const c = i % C, l = (i / C) | 0, r = []; for (let y = l - 1; y <= l + 1; y++) for (let x = c - 1; x <= c + 1; x++) if ((x !== c || y !== l) && x >= 0 && y >= 0 && x < C && y < L) r.push(y * C + x); return r; };
@@ -44,6 +44,7 @@ export default {
   demora: (e, pid, op) => ({ facil: 9000, medio: 5500, dificil: 3000 }[op.nivel]) * (0.6 + Math.random() * 0.8),
   pontos: (v) => v.pts,
   status: (v) => (v.fim ? '' : `${v.modo === 'juntos' ? `Vidas: ${'❤️'.repeat(v.vidas)} ` : ''}Minas: ${v.minas - v.t.filter((x) => x === 'f' || x === 'x').length}. Faltam ${v.falta} casas`),
+  dica(e, pid) { const m = this.bot(e, pid); return { m, txt: m.i !== undefined ? 'Abri uma casa segura para você.' : 'Tirei uma bandeira que estava errada.' }; },
   desenhar(v, ctx) {
     const joga = v.js.includes(ctx.eu) && !v.fim, band = !!ctx.local.band;
     return `<div class="minas" style="--c:${v.C};--l:${v.L}">${v.t.map((x, i) => {
