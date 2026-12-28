@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=a4bfa590';
+import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=51226c78';
 
 const TAM = { f: [8, 8, 9], m: [9, 11, 17], d: [10, 14, 28] };
 const viz = (C, L, i) => { const c = i % C, l = (i / C) | 0, r = []; for (let y = l - 1; y <= l + 1; y++) for (let x = c - 1; x <= c + 1; x++) if ((x !== c || y !== l) && x >= 0 && y >= 0 && x < C && y < L) r.push(y * C + x); return r; };

@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, jm, sorteia } from '../util.js?v=a4bfa590';
+import { NIVEL, acaso, erro, esc, jm, sorteia } from '../util.js?v=51226c78';
 
 // Jogo ao vivo: o dono da sala anda o relógio e manda o quadro para todos.
 const W = 30, H = 20, DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];

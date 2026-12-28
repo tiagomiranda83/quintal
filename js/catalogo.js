@@ -6,11 +6,11 @@ export const TIPOS = [
   { id: 'palavras', nome: 'Palavras', cor: '#8CC8F7', frase: 'Para quem gosta de letras, dicas e respostas na ponta da língua.', jogos: ['forca', 'termo', 'caca', 'stop'] },
   { id: 'aprender', nome: 'Aprender brincando', cor: '#8EDBA6', frase: 'Contas, ciência, inglês e história em forma de disputa.', jogos: ['mundo', 'quiz', 'contas', 'memoria', 'bichos'] },
   { id: 'turma', nome: 'Para a turma toda', cor: '#FF9DAE', frase: 'Quanto mais gente, melhor. Ótimos por chamada de vídeo.', jogos: ['cobras', 'desenho', 'ladrao', 'cidade'] },
-  { id: 'aventura', nome: 'A grande aventura', especial: true, frase: 'Um caso, 32 cidades e uma quadrilha à solta.', jogos: ['rastro'] },
+  { id: 'aventura', nome: 'A grande aventura', especial: true, frase: 'Cinco temporadas, 28 capítulos e uma ladra que não é o que parece.', jogos: ['rastro'] },
 ];
 // [idade sugerida, duração, o que exercita]
 export const FICHA = {
-  rastro: ['8 anos ou mais', '10 a 25 min', 'geografia, leitura de pistas e dedução'],
+  rastro: ['8 anos ou mais', '10 a 25 min', 'geografia, dedução, memória e planejamento'],
   mundo: ['8 anos ou mais', '3 a 6 min', 'bandeiras, capitais e localização no mapa'],
   dobra: ['8 anos ou mais', '3 a 5 min', 'potências de 2 e planejamento'],
   nono: ['7 anos ou mais (5×5)', '3 a 12 min', 'contagem, lógica e percepção visual'],

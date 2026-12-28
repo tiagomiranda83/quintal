@@ -1,14 +1,15 @@
-import { JOGOS, ORDEM } from './jogos/lista.js?v=a4bfa590';
-import { Convidado, Dono, MAX_GENTE } from './sala.js?v=a4bfa590';
-import { desenho, cena } from './desenhos.js?v=a4bfa590';
-import { FICHA, TIPOS } from './catalogo.js?v=a4bfa590';
-import { monta } from './monta.js?v=a4bfa590';
-import { carrega, muda, painel } from './aparencia.js?v=a4bfa590';
-import { peca } from './jogos/xadrez.js?v=a4bfa590';
-import { cidade as cenaCidade } from './cenario.js?v=a4bfa590';
-import { CIDADES } from './dados/cidades.js?v=a4bfa590';
-import { patente } from './jogos/rastro.js?v=a4bfa590';
-import { AVATARES, REACOES, acaso, esc, lista } from './util.js?v=a4bfa590';
+import { JOGOS, ORDEM } from './jogos/lista.js?v=51226c78';
+import { Convidado, Dono, MAX_GENTE } from './sala.js?v=51226c78';
+import { desenho, cena } from './desenhos.js?v=51226c78';
+import { FICHA, TIPOS } from './catalogo.js?v=51226c78';
+import { monta } from './monta.js?v=51226c78';
+import { carrega, muda, painel } from './aparencia.js?v=51226c78';
+import { peca } from './jogos/xadrez.js?v=51226c78';
+import { cidade as cenaCidade } from './cenario.js?v=51226c78';
+import { CIDADES } from './dados/cidades.js?v=51226c78';
+import { proximoCap } from './jogos/rastro.js?v=51226c78';
+import { CAPITULOS } from './miragem/campanha.js?v=51226c78';
+import { AVATARES, REACOES, acaso, esc, lista } from './util.js?v=51226c78';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -146,6 +147,7 @@ async function rota() {
   if (salvo && JOGOS[salvo.jogo] && (location.hash === '#mesa' || (cod && salvo.cod === cod))) { soltaDono = await segura('quintal-dono'); liga(new Dono(null, null, { salvo, guardar: !!soltaDono })); return sala.mudou(); }
   if (cod && perfil && guarda.ler('quintal-turma')?.cod === cod && (soltaDono = await segura('quintal-dono'))) return abreMesa(); // o link da própria turma
   if (cod) return entra(cod);
+  const direto = location.hash.match(/^#jogo=(\w+)$/)?.[1]; if (JOGOS[direto]) return abreMesa(direto); // entrada própria de um jogo, como /miragem
   if (tipoDoHash()) { desenhaTipo(tipoDoHash()); return scrollTo(0, 0); }
   casa();
 }
@@ -183,7 +185,7 @@ function desenhaCasa() {
       ${perfil ? `<button class="eu" data-g="perfil"><span>${esc(perfil.avatar)}</span>${esc(perfil.nome)}<small>trocar</small></button>` : ''}</div></header>
     ${cartoes.length ? `<section class="voltar papel">${cartoes.join('')}</section>` : ''}
     <main class="amarelinha">${comuns.map((t, i) => `<button class="casa p${i}" style="--cor:${corTipo(t)}" data-g="tipo" data-x="${t.id}"><i class="num" aria-hidden="true">${i + 1}</i>${cena(t.id)}<b>${t.nome}</b><small>${t.jogos.length} jogos</small>${t.jogos.includes(ultimo) ? '<svg class="pedrinha" viewBox="0 0 40 30" role="img" aria-label="Você jogou aqui por último"><path d="M5 20C3 9 13 3 22 4s16 7 14 16-27 11-31 0z"/><path d="M13 11c3-3 7-3 10-2"/></svg>' : ''}</button>`).join('')}
-      <button class="ceu" data-g="abrir" data-x="rastro">${cenaCidade(destaque, 19)}<span><b>Rastro da Miragem</b><small>${carreira ? `${patente(carreira.casos)}: ${carreira.selos.length} de ${CIDADES.length} carimbos` : 'Um tesouro sumiu. Siga as pistas pelo mundo.'}</small><u>Aceitar um caso</u></span></button></main>
+      <button class="ceu" data-g="abrir" data-x="rastro">${cenaCidade(destaque, 19)}<span><b>Rastro da Miragem</b><small>${carreira?.est ? (proximoCap(carreira) < CAPITULOS.length ? `Próximo capítulo: ${CAPITULOS[proximoCap(carreira)].t}` : 'História completa. Tente o caso do dia.') : 'Cinco temporadas, 28 capítulos e uma ladra que não é o que parece.'}</small><u>Aceitar um caso</u></span></button></main>
     <footer class="rodape"><p>${ORDEM.length} jogos. Faltou gente? O computador completa a roda em quase todos.</p><div class="linha"><button class="bt claro" data-g="surpresa">Sortear um jogo</button><button class="bt claro" data-g="visual">Mudar cores e peças</button></div></footer>`;
 }
 // Página de um tipo: cada jogo com o que exercita, para quem é e como se joga
@@ -287,7 +289,7 @@ function telaJogo(novo) {
     const t = foto.fim.texto, titulo = t && !foto.fim.comNome ? t : frase;
     fim = `<section class="papel final"><h2>${esc(titulo)}</h2>${foto.fim.comNome ? `<p>${esc(t)}</p>` : ''}
       <p class="placar">${foto.jogs.filter((j) => j.pts).sort((a, b) => b.pts - a.pts).map((j) => `<span><i class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</i>${esc(j.nome)} <b>${j.pts}</b></span>`).join('')}</p>
-      ${dono ? '<div class="linha"><button class="bt" data-g="iniciar">Jogar de novo</button><button class="bt claro" data-g="trocar">Outro jogo</button><button class="discreto" data-g="lobby">Voltar para a sala</button></div>' : `<div class="linha"><button class="bt" data-g="denovoja" ${foto.querem.includes(foto.eu) ? 'disabled' : ''}>${foto.querem.includes(foto.eu) ? 'Avisado!' : 'Quero de novo'}</button><button class="bt claro" data-g="trocar">Sugerir outro jogo</button></div>`}
+      ${dono ? `<div class="linha"><button class="bt" data-g="iniciar">${G.denovo?.(v) || 'Jogar de novo'}</button><button class="bt claro" data-g="trocar">Outro jogo</button><button class="discreto" data-g="lobby">Voltar para a sala</button></div>` : `<div class="linha"><button class="bt" data-g="denovoja" ${foto.querem.includes(foto.eu) ? 'disabled' : ''}>${foto.querem.includes(foto.eu) ? 'Avisado!' : 'Quero de novo'}</button><button class="bt claro" data-g="trocar">Sugerir outro jogo</button></div>`}
       ${foto.querem.length ? `<p class="miudo">Quer${foto.querem.length > 1 ? 'em' : ''} de novo: ${esc(lista(foto.querem.map((p) => jogador(p).nome)))}</p>` : ''}${sugestoes()}</section>${local.trocando ? grade() : ''}`;
   }
   return `${barra()}<main class="jogo j-${G.id}">
@@ -362,7 +364,7 @@ app.addEventListener('click', (ev) => {
   if (!b || b.disabled || (b.type === 'submit' && b.form)) return;
   const { g, m, a, x } = b.dataset;
   if (g) return GERAL[g](x);
-  if (!foto || foto.fim || b.getAttribute('aria-disabled') === 'true') return;
+  if (!foto || (foto.fim && !b.dataset.livre) || b.getAttribute('aria-disabled') === 'true') return;
   if (m) { local.promo = local.val = local.ponta = null; if (foto.jogo === 'xadrez') local.sel = null; return sala.enviar(JSON.parse(m)); }
   if (a) JOGOS[foto.jogo].acoes[a](contexto(false), x, visaoAgora());
 });

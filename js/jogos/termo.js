@@ -1,5 +1,5 @@
-import { NIVEL, embaralha, erro, esc, jm, semAcento, seq, sorteia } from '../util.js?v=a4bfa590';
-import { CINCO } from '../dados/cinco.js?v=a4bfa590';
+import { NIVEL, embaralha, erro, esc, jm, semAcento, seq, sorteia } from '../util.js?v=51226c78';
+import { CINCO } from '../dados/cinco.js?v=51226c78';
 
 const MAX = 6, LINHAS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 // 2: letra no lugar certo, 1: existe em outro lugar, 0: não tem

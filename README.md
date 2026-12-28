@@ -24,6 +24,15 @@ Abrir o `index.html` com dois cliques não funciona: ele precisa estar num servi
 
 O botão **Aparência** troca a paleta do site, o tabuleiro, as peças do xadrez, as pedras, o verso das cartas e as peças do dominó. A escolha vale só no aparelho de quem mudou. As opções ficam em `js/aparencia.js`.
 
+## Rastro da Miragem
+
+Tem entrada própria: `https://SEU-USUARIO.github.io/quintal/miragem/`. Os arquivos ficam em `js/miragem/`:
+
+- `campanha.js`: temporadas, capítulos, falas e explicações. Para criar um capítulo, copie uma linha `k(...)` e mude objetivo, número de cidades, complicações e folga do prazo.
+- `caso.js`: sorteia e julga os casos (mentiras, cifras, rival, parceiro, sósia, tribunais, ligações).
+- `imaginario.js`: os seis países inventados e suas leis.
+- `arte.js`: peças do leilão e personagens.
+
 ## Mudar perguntas e palavras
 
 - `js/dados/perguntas.js`: perguntas do quiz. A resposta certa vem sempre primeiro.
