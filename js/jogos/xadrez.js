@@ -1,5 +1,5 @@
-import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=a1fe8491';
-import { visual } from '../aparencia.js?v=a1fe8491';
+import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=838280fd';
+import { visual } from '../aparencia.js?v=838280fd';
 
 // Casas 0..63 a partir de a8. Peças: 1 peão, 2 cavalo, 3 bispo, 4 torre, 5 dama, 6 rei; pretas negativas.
 const CAV = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
@@ -187,6 +187,13 @@ export default {
     return `${v.xeque ? '<b>Xeque!</b> ' : ''}${ctx.minhaVez && !ctx.varios ? 'Sua vez' : `Vez de ${esc(ctx.nome(v.atual, true))}`} (${cor})`;
   },
   mostraDica: ({ m }, e) => ({ casas: m.slice(0, 2), txt: `Pense em mover: ${NOMES[Math.abs(e.p.b[m[0]])]} de ${casa(m[0])} para ${casa(m[1])}.` }),
+  desloca(v, a) {
+    const [f, t] = v.ult || []; if (f === undefined || !a.b[f] || v.b[f]) return []; // desfazer não anima
+    const l = [{ alvo: `[data-k=x${t}] .xp`, de: `[data-k=x${f}]` }], p = Math.abs(a.b[f]);
+    if (a.b[t]) l.push({ some: `[data-k=x${t}] .xp`, atraso: 120 }); else if (p === 1 && (f & 7) !== (t & 7)) l.push({ some: `[data-k=x${(f & 56) + (t & 7)}] .xp`, atraso: 120 });
+    if (p === 6 && Math.abs(f - t) === 2) l.push({ alvo: `[data-k=x${(f + t) / 2}] .xp`, de: `[data-k=x${t > f ? t + 1 : t - 2}]`, atraso: 90 });
+    return l;
+  },
   desenhar(v, ctx) {
     const vira = ctx.eu === v.js[1] && !ctx.varios, { sel, promo } = ctx.local;
     const meus = ctx.minhaVez ? v.lances : [], alvos = new Set(meus.filter((m) => m[0] === sel).map((m) => m[1]));

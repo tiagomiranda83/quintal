@@ -1,4 +1,4 @@
-import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=a1fe8491';
+import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=838280fd';
 
 // Murdoku simples: uma pessoa por linha e por coluna, cada suspeito com sua pista,
 // e o culpado é quem ficou sozinho com a vítima no mesmo cômodo.

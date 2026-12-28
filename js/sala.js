@@ -1,8 +1,9 @@
 // A sala. Um aparelho é o "dono": guarda o jogo de verdade, confere as jogadas
 // e manda para cada pessoa só o que ela pode ver. Os outros são "convidados".
 // A conversa entre aparelhos é direta (WebRTC); o PeerJS só apresenta um ao outro.
-import { JOGOS } from './jogos/lista.js?v=a1fe8491';
-import { Aviso, CORES, REACOES, sorteia, seq } from './util.js?v=a1fe8491';
+import { JOGOS } from './jogos/lista.js?v=838280fd';
+import { CAMP, TIPOS } from './catalogo.js?v=838280fd';
+import { Aviso, CORES, REACOES, embaralha, sorteia, seq } from './util.js?v=838280fd';
 
 const PREFIXO = 'quintal-jogos-';
 const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ';
@@ -235,11 +236,37 @@ export class Dono {
   // ---------- partida ----------
   // robôs que entraram só para completar saem quando a partida acaba
   soltaPcs() { this.st.jogs = this.st.jogs.filter((j) => !j.auto); }
-  trocarJogo(id) {
+  trocarJogo(id, noCamp) {
     if (!JOGOS[id]) return;
+    if (!noCamp) this.st.camp = null;
     this.soltaPcs();
     Object.assign(this.st, { jogo: id, op: opPadrao(JOGOS[id]), fase: 'lobby', e: null, quem: [], sug: {}, querem: [] });
     this.pararRelogios(); this.mudou();
+  }
+  // ---------- campeonato: vários jogos seguidos, vitória 3 pontos, empate 1 ----------
+  naDisputa() { return this.st.jogs.filter((j) => j.on && !j.auto); }
+  serveCamp(id) { const G = JOGOS[id], js = this.naDisputa(), n = js.length; return !!CAMP[id] && n >= G.min && n <= G.max && (G.aparelho || !js.some((j) => j.tipo === 'local')); }
+  // sorteia variando o tipo de jogo
+  sortearCamp(n, fora = []) {
+    if (this.naDisputa().length < 2) return [];
+    const l = [], op = embaralha(Object.keys(CAMP).filter((id) => this.serveCamp(id) && !fora.includes(id))), tipo = (id) => TIPOS.findIndex((t) => t.jogos.includes(id));
+    while (l.length < n && op.length) { const uso = (id) => l.filter((x) => tipo(x) === tipo(id)).length, menos = Math.min(...op.map(uso)), k = op.findIndex((id) => uso(id) === menos); l.push(op.splice(k, 1)[0]); }
+    return l;
+  }
+  comecarCamp(jogos) { this.st.camp = { jogos, i: 0, pts: Object.fromEntries(this.naDisputa().map((j) => [j.id, 0])), venceu: [] }; this.jogoCamp(); }
+  jogoCamp() {
+    const { camp } = this.st; if (!camp || camp.fim) return;
+    if (!this.serveCamp(camp.jogos[camp.i])) { const [outro] = this.sortearCamp(1, camp.jogos); if (!outro) return this.aoAvisar('Com essa quantidade de gente não achei outro jogo. Confira quem está na sala.'); camp.jogos[camp.i] = outro; }
+    const id = camp.jogos[camp.i]; this.trocarJogo(id, true); Object.assign(this.st.op, CAMP[id]); this.iniciar();
+  }
+  pularCamp() { const { camp } = this.st, [outro] = this.sortearCamp(1, camp.jogos); if (!outro) return this.aoAvisar('Não há outro jogo que sirva para esta turma.'); camp.jogos[camp.i] = outro; this.mudou(); }
+  fecharCamp() { this.st.camp = null; this.mudou(); }
+  contarCamp() {
+    const { camp, e, jogo, placar } = this.st; if (!camp || camp.fim || jogo !== camp.jogos[camp.i]) return;
+    const v = e.fim.venceu; for (const p of v.length ? v : this.st.quem) if (this.jog(p) && !this.jog(p).auto) camp.pts[p] = (camp.pts[p] || 0) + (v.length ? 3 : 1);
+    camp.venceu.push(v); camp.i++; if (camp.i < camp.jogos.length) return;
+    const m = Math.max(...Object.values(camp.pts)); camp.fim = Object.keys(camp.pts).filter((p) => m && camp.pts[p] === m);
+    for (const p of camp.fim) if (this.jog(p) && this.jog(p).tipo !== 'pc') { placar.tacas ||= {}; placar.tacas[p] = (placar.tacas[p] || 0) + 1; }
   }
   opcao(id, v) { this.st.op[id] = v; this.mudou(); }
   lobby() { this.soltaPcs(); Object.assign(this.st, { fase: 'lobby', e: null, quem: [] }); this.pararRelogios(); this.mudou(); }
@@ -322,7 +349,7 @@ export class Dono {
       v: emJogo ? G.visao(st.e, pid, Date.now()) : null,
       podeVoltar: !!(G.volta && emJogo && !st.e.fim && st.hist.some((h) => h.p === pid)), podeDica: this.podeDica(pid), ajuda: st.ajuda?.pid === pid ? st.ajuda : null,
       oferta: st.oferta && { tipo: st.oferta.tipo, de: st.oferta.de, falta: st.quem.filter((p) => !st.oferta.sim.includes(p)) },
-      placar: st.placar, sug: st.sug, querem: st.querem,
+      placar: st.placar, camp: st.camp || null, sug: st.sug, querem: st.querem,
       voto: st.voto && { de: st.voto.de, sim: st.voto.sim, falta: this.votantes().filter((p) => !st.voto.sim.includes(p)) },
     };
   }
@@ -340,7 +367,7 @@ export class Dono {
     if (this.morto) return;
     const { st } = this;
     if (st.fase === 'jogo' && st.e.fim && !st.contado) {
-      st.contado = true;
+      st.contado = true; this.contarCamp();
       // partida de uma pessoa só contra robôs não entra no placar da turma
       if (st.quem.filter((p) => this.jog(p)?.tipo !== 'pc').length > 1) {
         st.placar.jogadas++; if (!st.e.fim.venceu.length) st.placar.empates = (st.placar.empates || 0) + 1;

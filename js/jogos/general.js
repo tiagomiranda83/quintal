@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, inteiro, jm, pintas, proximo, seq } from '../util.js?v=a1fe8491';
+import { NIVEL, acaso, erro, esc, inteiro, jm, pintas, proximo, seq } from '../util.js?v=838280fd';
 
 const conta = (d) => seq(7).map((n) => d.filter((x) => x === n).length);
 export const JOGADAS = [...seq(6).map((k) => [`Tudo ${k + 1}`, (d) => d.filter((x) => x === k + 1).length * (k + 1)]),

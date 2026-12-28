@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, inteiro, jm, pintas, proximo, seq, sorteia } from '../util.js?v=a1fe8491';
+import { NIVEL, acaso, erro, esc, inteiro, jm, pintas, proximo, seq, sorteia } from '../util.js?v=838280fd';
 
 const traco = (l, c, dl, dc, n) => seq(n).map((k) => [l + dl * k, c + dc * k]);
 export const TRILHA = [...traco(6, 1, 0, 1, 5), ...traco(5, 6, -1, 0, 6), [0, 7], ...traco(0, 8, 1, 0, 6), ...traco(6, 9, 0, 1, 6), [7, 14], ...traco(8, 14, 0, -1, 6), ...traco(9, 8, 1, 0, 6), [14, 7], ...traco(14, 6, -1, 0, 6), ...traco(8, 5, 0, -1, 6), [7, 0], [6, 0]];
@@ -87,7 +87,7 @@ export default {
     const todos = v.js.flatMap((pid) => v.pecas[pid].map((p, i) => ({ pid, i, p, l: lugar(pid, i) }))), usados = {};
     const pecas = todos.map(({ pid, i, p, l }) => {
       const q = l.join(), n = (usados[q] = (usados[q] ?? -1) + 1), pode = pid === v.atual && ctx.minhaVez && v.op.includes(i);
-      return `<button class="peao ${pode ? 'pode' : ''} ${ctx.novo && v.ult?.i === i && v.ult.pid === pid ? 'surge' : ''}" style="--cor:${ctx.jog(pid).cor};left:${((l[1] + n * 0.18) / 15) * 100}%;top:${((l[0] - n * 0.18) / 15) * 100}%" ${pode ? `data-m="${jm({ i })}"` : 'disabled'} data-k="q${pid}${i}" aria-label="Peça ${i + 1} de ${esc(ctx.nome(pid, true))}, ${p === -1 ? 'na base' : p === FIM ? 'chegou' : `casa ${p}`}"></button>`;
+      return `<button class="peao ${pode ? 'pode' : ''}" style="--cor:${ctx.jog(pid).cor};left:${((l[1] + n * 0.18) / 15) * 100}%;top:${((l[0] - n * 0.18) / 15) * 100}%" ${pode ? `data-m="${jm({ i })}"` : 'disabled'} data-k="q${pid}${i}" aria-label="Peça ${i + 1} de ${esc(ctx.nome(pid, true))}, ${p === -1 ? 'na base' : p === FIM ? 'chegou' : `casa ${p}`}"></button>`;
     }).join('');
     return `<div class="ludo"><svg viewBox="0 0 15 15">${bases}${cel.join('')}${centro}</svg>${pecas}</div>
       <div class="linha dado">${v.dado ? `<svg class="${ctx.novo ? 'surge' : ''}" viewBox="0 0 32 32" role="img" aria-label="Dado: ${v.dado}"><rect x="1" y="1" width="30" height="30" rx="7"/><g transform="translate(1 1)">${pintas(v.dado)}</g></svg>` : ''}${ctx.minhaVez && v.fase === 'rola' ? `<button class="bt grande" data-k="rola" data-m="${jm({ rola: 1 })}">Rolar o dado</button>` : ''}</div>`;

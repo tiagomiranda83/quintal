@@ -1,4 +1,4 @@
-import { embaralha, erro, esc, jm, lista, sorteia } from '../util.js?v=a1fe8491';
+import { embaralha, erro, esc, jm, lista, sorteia } from '../util.js?v=838280fd';
 
 export const PAPEIS = {
   vilao: ['🐺', 'Lobo', 'De noite, escolha quem vai sair do jogo. De dia, disfarce.'],

@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, esc, inteiro, jm, lista, pintas, seq } from '../util.js?v=a1fe8491';
+import { NIVEL, embaralha, erro, esc, inteiro, jm, lista, pintas, seq } from '../util.js?v=838280fd';
 
 const soma = (m) => m.reduce((n, [a, b]) => n + a + b, 0);
 const time = (e, pid) => (e.duplas ? e.js.indexOf(pid) % 2 : e.js.indexOf(pid));
@@ -126,6 +126,12 @@ export default {
     if (v.fase === 'mostra') return v.res.quem ? `${esc(ctx.nome(v.res.quem))} ${v.res.bateu ? 'bateu' : 'ganhou no jogo fechado'}: +${v.res.n}. Já vem outra rodada.` : 'Fechou empatado. Já vem outra rodada.';
     const u = v.ult;
     return `${u ? `${esc(ctx.nome(u.pid))} ${u.t}${u.n ? ` e fez ${u.n} pontos` : ''}. ` : ''}${ctx.minhaVez ? 'Sua vez' : `Vez de ${esc(ctx.nome(v.atual))}`}`;
+  },
+  desloca(v, a, ctx) {
+    const l = [], p = v.ult?.pid, meu = p === ctx.eu && a.mao;
+    if (v.mesa.length === a.mesa.length + 1 && p) { const x = v.ult.lado === 'e' ? v.mesa[0] : v.mesa.at(-1), k = a.mao?.find((y) => y.join('') === x.join('') || [...y].reverse().join('') === x.join('')); l.push({ alvo: '.mesaD .nova', de: meu && k ? `[data-k=p${k.join('')}]` : `[data-p=${p}]`, dur: 340 }); }
+    if (a.mao && v.mao && v.ronda === a.ronda) v.mao.filter((x) => !a.mao.some((y) => y.join() === x.join())).forEach((x) => l.push({ alvo: `[data-k=p${x.join('')}] .pedraD`, de: '.domino-outros', dur: 320 }));
+    return l;
   },
   desenhar(v, ctx) {
     const { ponta: sel } = ctx.local, pt = pontas(v.mesa);

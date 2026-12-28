@@ -1,4 +1,4 @@
-import { NIVEL, erro, esc, jm, seq, sorteia } from '../util.js?v=a1fe8491';
+import { NIVEL, erro, esc, jm, seq, sorteia } from '../util.js?v=838280fd';
 
 // Regras brasileiras: tabuleiro 8x8, dama voadora, captura obrigatória e pela maioria.
 // Casas 0..63. Peças: 1 pedra / 2 dama de quem começa; -1 / -2 do outro lado.
@@ -125,6 +125,10 @@ export default {
   },
   aceitaEmpate(e, pid) { const n = avalia(e.b, lado(e, pid)); return n < -90 || (e.parado > 12 && n < 60); },
   mostraDica: (m) => ({ casas: m.caminho, txt: 'Experimente este caminho.' }),
+  desloca(v, a) {
+    const c = v.ult; if (c.length < 2 || !a.b[c[0]] || String(a.b) === String(v.b) || (v.b[c[0]] && c[0] !== c.at(-1))) return [];
+    return [{ alvo: `[data-k=d${c.at(-1)}] .pedra`, de: `[data-k=d${c[0]}]`, via: c.slice(1, -1).map((i) => `[data-k=d${i}]`) }, ...a.b.flatMap((p, i) => (p && !v.b[i] && i !== c[0] ? [{ some: `[data-k=d${i}] .pedra`, atraso: 160 }] : []))];
+  },
   desenhar(v, ctx) {
     const vira = ctx.eu === v.js[1] && !ctx.varios, cam = ctx.local.cam || [];
     const possiveis = ctx.minhaVez ? v.lances : [];

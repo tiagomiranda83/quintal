@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=a1fe8491';
+import { NIVEL, embaralha, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=838280fd';
 
 const NAIPE = ['♠', '♥', '♦', '♣'], NNAIPE = ['espadas', 'copas', 'ouros', 'paus'], VAL = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const n = (c) => ((c / 13) | 0), r = (c) => c % 13;
@@ -72,6 +72,11 @@ export default {
     if (v.fim) return '';
     const mau = v.js.filter((p) => v.n[p] === 1).map((p) => `${esc(ctx.nome(p, true))}: mau-mau!`).join(' ');
     return `${v.ult ? `${esc(ctx.nome(v.ult.pid))} ${v.ult.t}. ` : ''}${mau} ${ctx.minhaVez ? 'Sua vez' : `Vez de ${esc(ctx.nome(v.atual))}`}`;
+  },
+  desloca(v, a, ctx) {
+    const l = [], p = v.ult?.pid; if (v.topo !== a.topo && p) l.push({ alvo: '.mesaC > div:nth-child(2) .cartaB', de: p === ctx.eu && a.mao ? `[data-k=c${v.topo}]` : `[data-p=${p}]`, gira: 26, dur: 340 });
+    if (a.mao && v.mao) v.mao.filter((c) => !a.mao.includes(c)).forEach((c, i) => l.push({ alvo: `[data-k=c${c}] .cartaB`, de: '.mesaC .verso', atraso: i * 90, gira: -14, dur: 320 }));
+    return l;
   },
   desenhar(v, ctx) {
     const { val } = ctx.local, ordem = v.dir === 1 ? v.js : [...v.js].reverse();

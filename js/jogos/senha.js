@@ -1,4 +1,4 @@
-import { NIVEL, acaso, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=a1fe8491';
+import { NIVEL, acaso, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=838280fd';
 
 const CORES = ['#E5484D', '#2F7BFF', '#F2B705', '#2BA84A', '#8A4DFF', '#FF8A1F', '#12B5C9', '#E667A8'], FORMAS = ['●', '■', '▲', '◆', '★', '✚', '♥', '☾'];
 export function compara(segredo, t) {

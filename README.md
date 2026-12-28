@@ -24,21 +24,18 @@ Abrir o `index.html` com dois cliques não funciona: ele precisa estar num servi
 
 O botão **Aparência** troca a paleta do site, o tabuleiro, as peças do xadrez, as pedras, o verso das cartas e as peças do dominó. A escolha vale só no aparelho de quem mudou. As opções ficam em `js/aparencia.js`.
 
-## Rastro da Miragem
+## Como o hub funciona
 
-Tem entrada própria: `https://SEU-USUARIO.github.io/quintal/miragem/`. Os arquivos ficam em `js/miragem/`:
-
-- `campanha.js`: temporadas, capítulos, falas e explicações. Para criar um capítulo, copie uma linha `k(...)` e mude objetivo, número de cidades, complicações e folga do prazo.
-- `caso.js`: sorteia e julga os casos (mentiras, cifras, rival, parceiro, sósia, tribunais, ligações).
-- `imaginario.js`: os seis países inventados e suas leis.
-- `arte.js`: peças do leilão e personagens.
+- **Achar um jogo:** a entrada pergunta quantos vão jogar e filtra por tempo, idade e aparelho. Os dados vêm de `FICHA`, em `js/catalogo.js`.
+- **Campeonato:** 3, 5 ou 7 jogos seguidos. Vencer vale 3 pontos e empatar vale 1. Os jogos que servem e as opções usadas ficam em `CAMP`, em `js/catalogo.js`; a conta, em `js/sala.js`.
+- **Movimento das peças:** um jogo que tem `desloca(v, antes, ctx)` diz o que saiu de onde, e `js/anima.js` faz o resto.
+- **Rastro da Miragem:** virou projeto próprio, no repositório `miragem`. Aqui ficou só o atalho.
 
 ## Mudar perguntas e palavras
 
 - `js/dados/perguntas.js`: perguntas do quiz. A resposta certa vem sempre primeiro.
 - `js/dados/palavras.js`: palavras da forca, do caça-palavras e do Desenha aí!, por categoria.
 - `js/dados/cinco.js`: palavras de cinco letras da Palavra secreta.
-- `js/dados/cidades.js`: cidades, pistas e curiosidades do Rastro da Miragem. `js/cenario.js` desenha as cenas.
 - `js/dados/paises.js`: países e capitais da Volta ao mundo.
 - Para um quiz só seu, não precisa mexer no código: na sala, escolha o tema “Minhas perguntas” e escreva.
 
@@ -65,7 +62,6 @@ O ícone do jogo fica em `js/desenhos.js`.
 
 O Murdoku daqui segue a ideia do [Murdoku](https://murdoku.com), de Manuel Garand. Os casos daqui são gerados pelo próprio site; cada um tem uma única resposta e sai por dedução.
 
-O Rastro da Miragem é uma aventura original. Personagens, casos e cenas foram criados para este site.
 
 ## Bibliotecas incluídas
 

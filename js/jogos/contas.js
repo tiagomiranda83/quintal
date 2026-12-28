@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, inteiro, sorteia } from '../util.js?v=a1fe8491';
+import { NIVEL, acaso, erro, esc, inteiro, sorteia } from '../util.js?v=838280fd';
 
 const x = (a, b) => a + acaso(b - a + 1);
 const TIPOS = {

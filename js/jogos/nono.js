@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, inteiro, jm, seq, sorteia } from '../util.js?v=a1fe8491';
+import { NIVEL, acaso, erro, inteiro, jm, seq, sorteia } from '../util.js?v=838280fd';
 
 const pistas = (l) => { const r = []; let k = 0; for (const x of l) if (x) k++; else if (k) { r.push(k); k = 0; } if (k) r.push(k); return r.length ? r : [0]; };
 const CACHE = {};

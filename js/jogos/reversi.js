@@ -1,4 +1,4 @@
-import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=a1fe8491';
+import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=838280fd';
 
 const DIR = [-1, 0, 1].flatMap((l) => [-1, 0, 1].map((c) => [l, c])).filter(([l, c]) => l || c);
 const viram = (b, i, v) => {
@@ -51,6 +51,6 @@ export default {
   mostraDica: (m) => ({ casas: [m.i], txt: 'Experimente esta casa.' }),
   desenhar: (v, ctx) => `<div class="reversi">${v.b.map((x, i) => {
     const cor = x ? ctx.jog(v.js[x > 0 ? 0 : 1]).cor : '';
-    return `<button data-k="r${i}" class="${v.pode.includes(i) && ctx.minhaVez ? 'pode' : ''} ${v.ult === i ? 'ult' : ''} ${ctx.dica?.casas?.includes(i) ? 'dicaC' : ''}" ${v.pode.includes(i) && ctx.minhaVez ? `data-m="${jm({ i })}"` : 'aria-disabled="true"'} aria-label="Linha ${(i >> 3) + 1}, coluna ${(i & 7) + 1}, ${x ? esc(ctx.jog(v.js[x > 0 ? 0 : 1]).nome) : 'vazia'}">${x ? `<b data-av="${esc(ctx.jog(v.js[x > 0 ? 0 : 1]).avatar)}" style="--cor:${cor}" class="${ctx.novo && v.viradas.includes(i) ? 'gira' : ''}"></b>` : ''}</button>`;
+    return `<button data-k="r${i}" class="${v.pode.includes(i) && ctx.minhaVez ? 'pode' : ''} ${v.ult === i ? 'ult' : ''} ${ctx.dica?.casas?.includes(i) ? 'dicaC' : ''}" ${v.pode.includes(i) && ctx.minhaVez ? `data-m="${jm({ i })}"` : 'aria-disabled="true"'} aria-label="Linha ${(i >> 3) + 1}, coluna ${(i & 7) + 1}, ${x ? esc(ctx.jog(v.js[x > 0 ? 0 : 1]).nome) : 'vazia'}">${x ? `<b data-av="${esc(ctx.jog(v.js[x > 0 ? 0 : 1]).avatar)}" style="--cor:${cor};--d:${v.ult == null ? 0 : Math.max(Math.abs((i >> 3) - (v.ult >> 3)), Math.abs((i & 7) - (v.ult & 7)))}" class="${ctx.novo && v.viradas.includes(i) ? 'gira' : ctx.novo && v.ult === i ? 'surge' : ''}"></b>` : ''}</button>`;
   }).join('')}</div>`,
 };
