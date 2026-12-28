@@ -1,5 +1,5 @@
-import { NIVEL, embaralha, erro, esc, inteiro, jm, semAcento, seq, sorteia } from '../util.js?v=51226c78';
-import { STOP } from '../dados/stop.js?v=51226c78';
+import { NIVEL, embaralha, erro, esc, inteiro, jm, semAcento, seq, sorteia } from '../util.js?v=a1fe8491';
+import { STOP } from '../dados/stop.js?v=a1fe8491';
 
 const CATS = Object.keys(STOP), LETRAS = [...'ABCDEFGLMPRSTV'];
 const norma = (s) => semAcento(String(s ?? '')).replace(/[^A-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim();

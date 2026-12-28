@@ -1,6 +1,6 @@
 // Países que não existem. Só aparecem a partir da quarta temporada, e suas leis nunca mudam:
 // quem lembrar delas joga melhor.
-import { CIDADE, CIDADES } from '../dados/cidades.js?v=51226c78';
+import { CIDADE, CIDADES } from '../dados/cidades.js?v=a1fe8491';
 const c = (id, nome, pais, iso, lon, lat, fundo, moeda, lingua, bandeira, comida, marco, geo, sabia, tesouro, lei) => ({ id, nome, pais, iso, c: [lon, lat], fundo, moeda, lingua, bandeira, comida, marco, geo, sabia, tesouro, lei, imag: true });
 export const IMAGINARIAS = [
   c('portobruma', 'Porto Bruma', 'Marévia', 'x-marevia', -33, 44, 'mar', 'conchas marevianas', 'marevês', 'azul-petróleo, com um farol branco', 'bolinho de alga com mel', 'um farol que nunca se apaga', 'à ilha da neblina eterna', 'Em Porto Bruma, as ruas têm sinos para ninguém se perder na neblina.', 'a lente do farol eterno', 'O sistema do tribunal só funciona até as 14h.'),

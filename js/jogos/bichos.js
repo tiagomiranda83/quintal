@@ -1,4 +1,4 @@
-import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=51226c78';
+import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=a1fe8491';
 
 // Cada letra é uma característica usada nas perguntas.
 export const PERGS = {

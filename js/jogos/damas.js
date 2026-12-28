@@ -1,4 +1,4 @@
-import { NIVEL, erro, esc, jm, seq, sorteia } from '../util.js?v=51226c78';
+import { NIVEL, erro, esc, jm, seq, sorteia } from '../util.js?v=a1fe8491';
 
 // Regras brasileiras: tabuleiro 8x8, dama voadora, captura obrigatória e pela maioria.
 // Casas 0..63. Peças: 1 pedra / 2 dama de quem começa; -1 / -2 do outro lado.

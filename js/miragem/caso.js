@@ -4,10 +4,10 @@
 //   conflito  dois destinos possíveis; mandar o parceiro a um deles tira a dúvida
 //   mentora   a ligação verdadeira traz a senha certa (as letras do nome da cidade)
 //   peruca    uma pista de cabelo é desmentida mais adiante
-import { km } from '../dados/mapa.js?v=51226c78';
-import { semAcento, seq } from '../util.js?v=51226c78';
-import { CIDADES } from '../dados/cidades.js?v=51226c78';
-import { IMAGINARIAS, LUGAR } from './imaginario.js?v=51226c78';
+import { km } from '../dados/mapa.js?v=a1fe8491';
+import { semAcento, seq } from '../util.js?v=a1fe8491';
+import { CIDADES } from '../dados/cidades.js?v=a1fe8491';
+import { IMAGINARIAS, LUGAR } from './imaginario.js?v=a1fe8491';
 
 export const TRACOS = {
   cabelo: { nome: 'Cabelo', v: { ruivo: 'tinha cabelo ruivo', preto: 'tinha cabelo preto', loiro: 'tinha cabelo loiro', grisalho: 'tinha cabelo grisalho' } },

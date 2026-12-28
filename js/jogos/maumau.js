@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=51226c78';
+import { NIVEL, embaralha, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=a1fe8491';
 
 const NAIPE = ['♠', '♥', '♦', '♣'], NNAIPE = ['espadas', 'copas', 'ouros', 'paus'], VAL = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const n = (c) => ((c / 13) | 0), r = (c) => c % 13;

@@ -1,15 +1,15 @@
-import { JOGOS, ORDEM } from './jogos/lista.js?v=51226c78';
-import { Convidado, Dono, MAX_GENTE } from './sala.js?v=51226c78';
-import { desenho, cena } from './desenhos.js?v=51226c78';
-import { FICHA, TIPOS } from './catalogo.js?v=51226c78';
-import { monta } from './monta.js?v=51226c78';
-import { carrega, muda, painel } from './aparencia.js?v=51226c78';
-import { peca } from './jogos/xadrez.js?v=51226c78';
-import { cidade as cenaCidade } from './cenario.js?v=51226c78';
-import { CIDADES } from './dados/cidades.js?v=51226c78';
-import { proximoCap } from './jogos/rastro.js?v=51226c78';
-import { CAPITULOS } from './miragem/campanha.js?v=51226c78';
-import { AVATARES, REACOES, acaso, esc, lista } from './util.js?v=51226c78';
+import { JOGOS, ORDEM } from './jogos/lista.js?v=a1fe8491';
+import { Convidado, Dono, MAX_GENTE } from './sala.js?v=a1fe8491';
+import { desenho, cena } from './desenhos.js?v=a1fe8491';
+import { FICHA, TIPOS } from './catalogo.js?v=a1fe8491';
+import { monta } from './monta.js?v=a1fe8491';
+import { carrega, muda, painel } from './aparencia.js?v=a1fe8491';
+import { peca } from './jogos/xadrez.js?v=a1fe8491';
+import { cidade as cenaCidade } from './cenario.js?v=a1fe8491';
+import { CIDADES } from './dados/cidades.js?v=a1fe8491';
+import { proximoCap } from './jogos/rastro.js?v=a1fe8491';
+import { CAPITULOS } from './miragem/campanha.js?v=a1fe8491';
+import { AVATARES, REACOES, acaso, esc, lista } from './util.js?v=a1fe8491';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -147,7 +147,7 @@ async function rota() {
   if (salvo && JOGOS[salvo.jogo] && (location.hash === '#mesa' || (cod && salvo.cod === cod))) { soltaDono = await segura('quintal-dono'); liga(new Dono(null, null, { salvo, guardar: !!soltaDono })); return sala.mudou(); }
   if (cod && perfil && guarda.ler('quintal-turma')?.cod === cod && (soltaDono = await segura('quintal-dono'))) return abreMesa(); // o link da própria turma
   if (cod) return entra(cod);
-  const direto = location.hash.match(/^#jogo=(\w+)$/)?.[1]; if (JOGOS[direto]) return abreMesa(direto); // entrada própria de um jogo, como /miragem
+  const direto = location.hash.match(/^#jogo=(\w+)$/)?.[1]; if (JOGOS[direto]) { await abreMesa(direto); if (!sala) casa(); return; } // entrada própria de um jogo, como /miragem
   if (tipoDoHash()) { desenhaTipo(tipoDoHash()); return scrollTo(0, 0); }
   casa();
 }

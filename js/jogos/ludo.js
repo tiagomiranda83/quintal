@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, inteiro, jm, pintas, proximo, seq, sorteia } from '../util.js?v=51226c78';
+import { NIVEL, acaso, erro, esc, inteiro, jm, pintas, proximo, seq, sorteia } from '../util.js?v=a1fe8491';
 
 const traco = (l, c, dl, dc, n) => seq(n).map((k) => [l + dl * k, c + dc * k]);
 export const TRILHA = [...traco(6, 1, 0, 1, 5), ...traco(5, 6, -1, 0, 6), [0, 7], ...traco(0, 8, 1, 0, 6), ...traco(6, 9, 0, 1, 6), [7, 14], ...traco(8, 14, 0, -1, 6), ...traco(9, 8, 1, 0, 6), [14, 7], ...traco(14, 6, -1, 0, 6), ...traco(8, 5, 0, -1, 6), [7, 0], [6, 0]];

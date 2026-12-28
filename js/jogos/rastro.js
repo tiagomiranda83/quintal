@@ -1,11 +1,11 @@
-import { NIVEL, acaso, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=51226c78';
-import { CIDADES } from '../dados/cidades.js?v=51226c78';
-import { FRONTEIRAS, TERRA, ponto } from '../dados/mapa.js?v=51226c78';
-import { cidade as cenaCidade, retrato } from '../cenario.js?v=51226c78';
-import { IMAGINARIAS, LUGAR, TODAS } from '../miragem/imaginario.js?v=51226c78';
-import { AGENCIA, AT, ESCALA, FRASE, GANGUE, INICIO, LUGARES, PECA, TRACOS, andar, chega, conversa, dados, destinos, doRival, dorme, fechado, gerar, gira, horaDe, letras, novoTime, pego, quando, voo } from '../miragem/caso.js?v=51226c78';
-import { CAPITULOS, HISTORIA, OBJ, REGRAS, TEMPORADAS, avulso } from '../miragem/campanha.js?v=51226c78';
-import { ELENCO, ilha, peca } from '../miragem/arte.js?v=51226c78';
+import { NIVEL, acaso, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=a1fe8491';
+import { CIDADES } from '../dados/cidades.js?v=a1fe8491';
+import { FRONTEIRAS, TERRA, ponto } from '../dados/mapa.js?v=a1fe8491';
+import { cidade as cenaCidade, retrato } from '../cenario.js?v=a1fe8491';
+import { IMAGINARIAS, LUGAR, TODAS } from '../miragem/imaginario.js?v=a1fe8491';
+import { AGENCIA, AT, ESCALA, FRASE, GANGUE, INICIO, LUGARES, PECA, TRACOS, andar, chega, conversa, dados, destinos, doRival, dorme, fechado, gerar, gira, horaDe, letras, novoTime, pego, quando, voo } from '../miragem/caso.js?v=a1fe8491';
+import { CAPITULOS, HISTORIA, OBJ, REGRAS, TEMPORADAS, avulso } from '../miragem/campanha.js?v=a1fe8491';
+import { ELENCO, ilha, peca } from '../miragem/arte.js?v=a1fe8491';
 
 // Rastro da Miragem: campanha de detetive em temporadas, caso do dia e casos sem fim.
 // As regras dos casos ficam em miragem/caso.js; a história, em miragem/campanha.js.

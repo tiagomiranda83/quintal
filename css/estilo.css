@@ -1,5 +1,5 @@
-@font-face { font-family: 'Bricolage'; src: url('../vendor/titulo.woff2?v=51226c78') format('woff2'); font-weight: 200 800; font-display: swap; }
-@font-face { font-family: 'Figtree'; src: url('../vendor/texto.woff2?v=51226c78') format('woff2'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Bricolage'; src: url('../vendor/titulo.woff2?v=a1fe8491') format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'Figtree'; src: url('../vendor/texto.woff2?v=a1fe8491') format('woff2'); font-weight: 300 900; font-display: swap; }
 :root { --piso: #174652; --piso2: #103843; --luz: #335b66; --texto: #f8f4ea; --papel: #fffdf8; --tinta: #12323c; --sol: #ffb977; --sol2: #ae8b63; --status: #ffc48c; --borda: #cbd1cf; --fraco: #eeefeb; --sombra: rgba(0,0,0,.34); --lado: min(94vw, 560px, 76vh); --r: 14px; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none; }
