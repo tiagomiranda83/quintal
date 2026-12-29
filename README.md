@@ -68,3 +68,7 @@ O Murdoku daqui segue a ideia do [Murdoku](https://murdoku.com), de Manuel Garan
 PeerJS (MIT), qrcode-generator (MIT), bandeiras do flag-icons (MIT), mapa do Natural Earth (domínio público) e as fontes Bricolage Grotesque e Figtree (SIL OFL).
 
 Os endereços dos arquivos terminam em `?v=...`. Isso faz o navegador buscar a versão nova depois de cada publicação. Ao mudar um arquivo à mão, a novidade pode levar uns dez minutos para aparecer.
+
+## Dicionário
+
+`js/dados/dicionario.bin` traz cerca de 479 mil formas do português (verbos conjugados, plurais, femininos, diminutivos) e 72 mil nomes próprios. Vem do dicionário livre VERO, de Raimundo Moura e colaboradores (licença em `vendor/LICENCA-vero.txt`), filtrado por uso real, mais listas de nomes de gente, países e municípios do Brasil. É carregado só nos jogos de palavras, por `js/dicionario.js`, e vale para Palavra secreta, Stop! e Forca dos balões.

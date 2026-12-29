@@ -1,4 +1,4 @@
-import { NIVEL, erro, esc, jm, seq, sorteia } from '../util.js?v=838280fd';
+import { NIVEL, erro, esc, jm, seq, sorteia } from '../util.js?v=5e5e4bf9';
 
 const nasce = (t) => { const v = seq(16).filter((i) => !t[i]); if (v.length) t[sorteia(v)] = Math.random() < 0.9 ? 2 : 4; };
 const LIN = { e: seq(4).map((l) => seq(4).map((c) => l * 4 + c)), c: seq(4).map((c) => seq(4).map((l) => l * 4 + c)) }; LIN.d = LIN.e.map((x) => [...x].reverse()); LIN.b = LIN.c.map((x) => [...x].reverse());

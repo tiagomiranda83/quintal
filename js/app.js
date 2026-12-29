@@ -1,12 +1,13 @@
-import { JOGOS, ORDEM } from './jogos/lista.js?v=838280fd';
-import { Convidado, Dono, MAX_GENTE } from './sala.js?v=838280fd';
-import { desenho, cena } from './desenhos.js?v=838280fd';
-import { FICHA, TIPOS, idade, minutos } from './catalogo.js?v=838280fd';
-import { monta } from './monta.js?v=838280fd';
-import { carrega, muda, painel } from './aparencia.js?v=838280fd';
-import { peca } from './jogos/xadrez.js?v=838280fd';
-import { executa, prepara } from './anima.js?v=838280fd';
-import { AVATARES, REACOES, acaso, esc, lista } from './util.js?v=838280fd';
+import { JOGOS, ORDEM } from './jogos/lista.js?v=5e5e4bf9';
+import { Convidado, Dono, MAX_GENTE } from './sala.js?v=5e5e4bf9';
+import { desenho, cena } from './desenhos.js?v=5e5e4bf9';
+import { FICHA, TIPOS, idade, minutos } from './catalogo.js?v=5e5e4bf9';
+import { monta } from './monta.js?v=5e5e4bf9';
+import { carrega as abreDicionario } from './dicionario.js?v=5e5e4bf9';
+import { carrega, muda, painel } from './aparencia.js?v=5e5e4bf9';
+import { peca } from './jogos/xadrez.js?v=5e5e4bf9';
+import { executa, prepara } from './anima.js?v=5e5e4bf9';
+import { AVATARES, REACOES, acaso, esc, lista } from './util.js?v=5e5e4bf9';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -161,7 +162,9 @@ addEventListener('hashchange', rota);
 const perguntaSair = () => (sala.souDono && foto?.cod ? 'Fechar a sala por agora? A turma, o código e o placar ficam guardados.' : 'Sair desta sala? Você pode voltar pela tela inicial.');
 function chegou(f) {
   if (!sala.souDono) guarda.por('quintal-visita', { cod: sala.cod, dono: f.jogs.find((j) => j.id === 'p1')?.nome });
-  const antes = foto; foto = f; vAntes = antes?.partida === f.partida && antes.eu === f.eu && ultimoV && JOGOS[f.jogo].desloca ? JSON.parse(ultimoV) : null; // cópia: aqui no aparelho do dono o objeto é o mesmo fotoEm = Date.now(); if (sala.souDono) estado = '';
+  const antes = foto; foto = f; vAntes = antes?.partida === f.partida && antes.eu === f.eu && ultimoV && JOGOS[f.jogo].desloca ? JSON.parse(ultimoV) : null; // cópia: aqui no aparelho do dono o objeto é o mesmo
+  fotoEm = Date.now(); if (sala.souDono) estado = '';
+  if (JOGOS[f.jogo].dicionario) abreDicionario().catch(() => {});
   if (f.partida !== ultimaPartida) { local = {}; ultimaPartida = f.partida; }
   if (f.fase !== antes?.fase || (f.partida !== antes?.partida && antes)) scrollTo(0, 0);
   const v = JSON.stringify({ ...f.v, resta: 0 }), novo = v !== ultimoV; ultimoV = v;

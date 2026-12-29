@@ -1,5 +1,5 @@
-@font-face { font-family: 'Bricolage'; src: url('../vendor/titulo.woff2?v=838280fd') format('woff2'); font-weight: 200 800; font-display: swap; }
-@font-face { font-family: 'Figtree'; src: url('../vendor/texto.woff2?v=838280fd') format('woff2'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Bricolage'; src: url('../vendor/titulo.woff2?v=5e5e4bf9') format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'Figtree'; src: url('../vendor/texto.woff2?v=5e5e4bf9') format('woff2'); font-weight: 300 900; font-display: swap; }
 :root { --piso: #174652; --piso2: #103843; --luz: #335b66; --texto: #f8f4ea; --papel: #fffdf8; --tinta: #12323c; --sol: #ffb977; --sol2: #ae8b63; --status: #ffc48c; --borda: #cbd1cf; --fraco: #eeefeb; --sombra: rgba(0,0,0,.34); --lado: min(94vw, 560px, 76vh); --r: 14px; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none; }
@@ -334,3 +334,4 @@ dialog { border: 0; border-radius: 10px; padding: 22px; width: min(92vw, 420px);
 @media (max-width: 560px) { .quantos > div { display: grid; grid-template-columns: 1fr 1fr; } .quantos button { padding: 6px 12px; } .podio .d1 > i { height: 118px; } .podio .d2 > i { height: 88px; } .podio .d3 > i { height: 66px; } .trilhaC .desenho { width: 38px; height: 38px; } .trilhaC li + li::before { top: 17px; } .troca + .troca { margin-left: 0; display: block; } }
 @media (prefers-reduced-motion: reduce) { .pedrinha, .podio *, .rankC i, .velha .surge *, .pontinhos .ult::after, .gentes *, .gentes li.vez, .turma li .bola, .final { animation: none !important; } }
 .quantos button { text-align: left; }
+.gradeT .treme { animation: treme .42s ease-in-out; } @keyframes treme { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } } .tabelaS button.nula:has(.foraD) { text-decoration: none; } .foraD { display: block; color: #b3261e; font-size: .78rem; line-height: 1.15; text-decoration: none; }

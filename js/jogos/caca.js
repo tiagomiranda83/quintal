@@ -1,5 +1,5 @@
-import { NIVEL, acaso, embaralha, erro, esc, inteiro, semAcento, seq, sorteia } from '../util.js?v=838280fd';
-import { PALAVRAS } from '../dados/palavras.js?v=838280fd';
+import { NIVEL, acaso, embaralha, erro, esc, inteiro, semAcento, seq, sorteia } from '../util.js?v=5e5e4bf9';
+import { PALAVRAS } from '../dados/palavras.js?v=5e5e4bf9';
 
 const DIR = { f: [[0, 1], [1, 0]], m: [[0, 1], [1, 0], [1, 1], [-1, 1]], d: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]] };
 const limpa = (w) => semAcento(w).replace(/[^A-Z]/g, '');

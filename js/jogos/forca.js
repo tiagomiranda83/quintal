@@ -1,5 +1,6 @@
-import { NIVEL, erro, esc, jm, proximo, semAcento, sorteia } from '../util.js?v=838280fd';
-import { PALAVRAS } from '../dados/palavras.js?v=838280fd';
+import { NIVEL, erro, esc, jm, proximo, semAcento, sorteia } from '../util.js?v=5e5e4bf9';
+import { PALAVRAS } from '../dados/palavras.js?v=5e5e4bf9';
+import { estranha, exige } from '../dicionario.js?v=5e5e4bf9';
 
 const ABC = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 const FREQ = [...'AEORISNTDCMLUPVGBHFQZJXYKW'];
@@ -23,9 +24,9 @@ const passa = (e, pid) => { let p = proximo(e.js, pid); if (p === e.mestre) p = 
 function acabaRonda(e, agora, resultado) { e.fase = 'mostra'; e.resultado = resultado; e.ate = agora + 6000; }
 
 export default {
-  id: 'forca', nome: 'Forca dos balões', cor: '#FF9CCB', min: 1, max: 12, aparelho: true,
+  dicionario: true, id: 'forca', nome: 'Forca dos balões', cor: '#FF9CCB', min: 1, max: 12, aparelho: true,
   resumo: 'Descubram a palavra antes que os seis balões estourem.',
-  regras: ['Na sua vez, escolha uma letra. Acertou, ganha um ponto por letra revelada e continua.', 'Errou, estoura um balão e a vez passa.', 'Pode chutar a palavra inteira: acertando, leva um ponto por letra escondida e mais dois. Errando, estoura um balão.', 'No modo “alguém escolhe”, cada pessoa inventa uma palavra por rodada e ganha 3 pontos se ninguém descobrir.'],
+  regras: ['Na sua vez, escolha uma letra. Acertou, ganha um ponto por letra revelada e continua.', 'Errou, estoura um balão e a vez passa.', 'Pode chutar a palavra inteira: acertando, leva um ponto por letra escondida e mais dois. Errando, estoura um balão.', 'No modo “alguém escolhe”, cada pessoa escolhe uma palavra do dicionário por rodada e ganha 3 pontos se ninguém descobrir.'],
   opcoes: [
     { id: 'modo', nome: 'Quem escolhe a palavra', padrao: 'pc', valores: [['pc', 'O site'], ['gente', 'Uma pessoa por rodada']] },
     { id: 'rondas', nome: 'Rodadas', padrao: 3, valores: [[1, '1'], [3, '3'], [5, '5']], ajuda: 'Com uma pessoa escolhendo, são tantas rodadas quantas pessoas.' }, NIVEL,
@@ -42,6 +43,7 @@ export default {
       const pal = String(m.pal ?? '').trim().replace(/\s+/g, ' ').toLowerCase(), dica = String(m.dica ?? '').trim().slice(0, 40);
       if (pal.length > 24 || !/^[a-zà-úçü\- ]+$/.test(pal)) erro('Use só letras, até 24.');
       if (unicas(pal).size < 2) erro('Escolha uma palavra com pelo menos duas letras diferentes.');
+      exige(); const x = estranha(pal); if (x) erro(`“${x}” não está no dicionário. Escolha uma palavra que exista.`);
       Object.assign(e, { pal, dica, fase: 'jogo' });
       return;
     }
@@ -53,6 +55,7 @@ export default {
         e.letras.push(...faltam(e)); e.ultimo = { pid, txt: 'descobriu a palavra!' };
         return void acabaRonda(e, agora, 'acertou');
       }
+      exige(); const x = estranha(m.chute); if (x) erro(`“${x.slice(0, 24)}” não está no dicionário. Você não perdeu balão.`);
       e.ultimo = { pid, txt: `chutou ${chute.slice(0, 24)} e errou` }; e.erros++; e.atual = passa(e, pid);
     } else {
       const l = String(m.l ?? '');

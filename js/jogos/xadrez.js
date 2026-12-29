@@ -1,5 +1,5 @@
-import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=838280fd';
-import { visual } from '../aparencia.js?v=838280fd';
+import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=5e5e4bf9';
+import { visual } from '../aparencia.js?v=5e5e4bf9';
 
 // Casas 0..63 a partir de a8. Peças: 1 peão, 2 cavalo, 3 bispo, 4 torre, 5 dama, 6 rei; pretas negativas.
 const CAV = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];

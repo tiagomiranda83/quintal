@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, inteiro, jm, pintas, proximo, seq, sorteia } from '../util.js?v=838280fd';
+import { NIVEL, acaso, erro, esc, inteiro, jm, pintas, proximo, seq, sorteia } from '../util.js?v=5e5e4bf9';
 
 const traco = (l, c, dl, dc, n) => seq(n).map((k) => [l + dl * k, c + dc * k]);
 export const TRILHA = [...traco(6, 1, 0, 1, 5), ...traco(5, 6, -1, 0, 6), [0, 7], ...traco(0, 8, 1, 0, 6), ...traco(6, 9, 0, 1, 6), [7, 14], ...traco(8, 14, 0, -1, 6), ...traco(9, 8, 1, 0, 6), [14, 7], ...traco(14, 6, -1, 0, 6), ...traco(8, 5, 0, -1, 6), [7, 0], [6, 0]];
@@ -24,7 +24,7 @@ function troca(e, pid) { e.atual = proximo(e.js, pid); e.fase = 'rola'; e.seis =
 export default {
   id: 'ludo', nome: 'Ludo', cor: '#FFB36B', min: 2, max: 4, aparelho: true, empate: true,
   resumo: 'Dado, corrida e captura. Escolha 2 peças para uma partida rápida ou 4 para a completa.',
-  regras: ['Tire 6 para sair da base. Quem tira 6 joga de novo.', 'Caiu na casa de um adversário, ele volta para a base e você joga de novo. Nas casas com estrela ninguém é capturado.', 'Três vezes 6 seguidas: perde a vez.', 'Para entrar na chegada é preciso tirar o número exato. Ganha quem levar todas as peças primeiro.'],
+  regras: ['Tire 6 para sair da base. Quem tira 6 joga de novo. Com todas as peças na base, você tem três tentativas.', 'Caiu na casa de um adversário, ele volta para a base e você joga de novo. Nas casas com estrela ninguém é capturado.', 'Três vezes 6 seguidas: perde a vez.', 'Para entrar na chegada é preciso tirar o número exato. Ganha quem levar todas as peças primeiro.'],
   opcoes: [{ id: 'n', nome: 'Peças de cada um', padrao: 2, valores: [[2, '2 (rápido)'], [4, '4 (completo)']] }, NIVEL],
   criar(js, op) {
     const cantos = js.length === 2 ? [0, 2] : [0, 1, 2, 3];
@@ -41,6 +41,7 @@ export default {
       // com todas na base, tem até três tentativas
       if (!op.length) {
         e.ult = { pid, dado: e.dado, nada: true };
+        if (e.dado === 6) { e.denovo = true; return 'Nenhuma peça pode andar 6. Role de novo!'; }
         if (e.pecas[pid].every((p) => p === -1 || p === FIM) && ++e.tent < 3) { e.denovo = true; return; }
         e.tent = 0; troca(e, pid); return;
       }

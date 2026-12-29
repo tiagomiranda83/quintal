@@ -1,4 +1,4 @@
-import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=838280fd';
+import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=5e5e4bf9';
 
 const FIG = { bichos: [...'🐶🐱🦊🐻🐼🐸🐵🦁🐮🐷🐙🦋🐢🐬🦉🐝🦖🐧'], comidas: [...'🍎🍌🍇🍉🍓🍍🥕🌽🍕🍔🍟🍩🍪🍦🥑🍋🥐🍒'] };
 const INGLES = [['cachorro', 'dog'], ['gato', 'cat'], ['casa', 'house'], ['água', 'water'], ['livro', 'book'], ['sol', 'sun'], ['lua', 'moon'], ['árvore', 'tree'], ['escola', 'school'], ['amigo', 'friend'], ['maçã', 'apple'], ['pássaro', 'bird'], ['azul', 'blue'], ['vermelho', 'red'], ['porta', 'door'], ['cadeira', 'chair'], ['peixe', 'fish'], ['chuva', 'rain'], ['feliz', 'happy'], ['mão', 'hand']];
