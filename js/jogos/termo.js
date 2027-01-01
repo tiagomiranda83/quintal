@@ -1,6 +1,6 @@
-import { NIVEL, embaralha, erro, esc, jm, semAcento, seq, sorteia } from '../util.js?v=5e5e4bf9';
-import { CINCO } from '../dados/cinco.js?v=5e5e4bf9';
-import { exige, nome, palavra, pronto } from '../dicionario.js?v=5e5e4bf9';
+import { NIVEL, embaralha, erro, esc, jm, semAcento, seq, sorteia } from '../util.js?v=0867dbbc';
+import { CINCO } from '../dados/cinco.js?v=0867dbbc';
+import { exige, nome, palavra, pronto } from '../dicionario.js?v=0867dbbc';
 
 const MAX = 6, LINHAS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 // 2: letra no lugar certo, 1: existe em outro lugar, 0: não tem

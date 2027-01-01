@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=5e5e4bf9';
+import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=0867dbbc';
 
 const TIPOS = {
   '4': { n: 4, bl: 2, bc: 2, vazias: 8 }, '6': { n: 6, bl: 2, bc: 3, vazias: 19 },

@@ -1,13 +1,13 @@
-import { JOGOS, ORDEM } from './jogos/lista.js?v=5e5e4bf9';
-import { Convidado, Dono, MAX_GENTE } from './sala.js?v=5e5e4bf9';
-import { desenho, cena } from './desenhos.js?v=5e5e4bf9';
-import { FICHA, TIPOS, idade, minutos } from './catalogo.js?v=5e5e4bf9';
-import { monta } from './monta.js?v=5e5e4bf9';
-import { carrega as abreDicionario } from './dicionario.js?v=5e5e4bf9';
-import { carrega, muda, painel } from './aparencia.js?v=5e5e4bf9';
-import { peca } from './jogos/xadrez.js?v=5e5e4bf9';
-import { executa, prepara } from './anima.js?v=5e5e4bf9';
-import { AVATARES, REACOES, acaso, esc, lista } from './util.js?v=5e5e4bf9';
+import { JOGOS, ORDEM } from './jogos/lista.js?v=0867dbbc';
+import { Convidado, Dono, MAX_GENTE } from './sala.js?v=0867dbbc';
+import { desenho, cena } from './desenhos.js?v=0867dbbc';
+import { FICHA, TIPOS, idade, minutos } from './catalogo.js?v=0867dbbc';
+import { monta } from './monta.js?v=0867dbbc';
+import { carrega as abreDicionario } from './dicionario.js?v=0867dbbc';
+import { carrega, muda, painel } from './aparencia.js?v=0867dbbc';
+import { peca } from './jogos/xadrez.js?v=0867dbbc';
+import { executa, prepara } from './anima.js?v=0867dbbc';
+import { AVATARES, BICHINHOS, OUTROS, REACOES, acaso, esc, lista } from './util.js?v=0867dbbc';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -83,13 +83,13 @@ function pedePerfil({ titulo = 'Quem é você?', botao = 'Pronto', atual = perfi
     const d = $('#perfil'); let av = atual?.avatar || AVATARES[acaso(AVATARES.length)], valor = null;
     d.innerHTML = `<form method="dialog"><h2>${titulo}</h2><label>Apelido<input name="nome" maxlength="14" required autocomplete="off" value="${esc(atual?.nome || '')}"></label>
       ${outro ? '' : '<p class="miudo">Use um apelido: quem tiver o link da sala vai ver.</p>'}
-      <div class="avatares" role="radiogroup" aria-label="Figurinha">${AVATARES.map((a) => `<label><input type="radio" name="av" value="${a}" ${a === av ? 'checked' : ''}><span>${a}</span></label>`).join('')}</div>
+      <div class="avatares" role="radiogroup" aria-label="Figurinha">${[['Bichos', BICHINHOS], ['Outras', OUTROS]].map(([t, l]) => `<h3>${t}</h3>${l.map(([a, n]) => `<label title="${n}"><input type="radio" name="av" value="${a}" aria-label="${n}" ${a === av ? 'checked' : ''}><span>${a}</span></label>`).join('')}`).join('')}</div>
       <div class="linha"><button type="button" class="bt claro" data-cancela>Cancelar</button><button class="bt">${botao}</button></div></form>`;
     const f = $('form', d);
     f.onsubmit = () => { const nome = f.nome.value.trim(); if (nome) valor = { nome, avatar: f.av.value }; };
     $('[data-cancela]', d).onclick = () => d.close();
     d.onclose = () => { if (valor && !outro) { perfil = valor; guarda.por('quintal-perfil', perfil); } ok(valor); };
-    d.showModal(); f.nome.focus();
+    d.showModal(); f.nome.focus({ preventScroll: true }); const g = $('.avatares', d), x = $('input:checked', g)?.parentElement; if (x) g.scrollTop = x.offsetTop - g.clientHeight / 2;
   });
 }
 
@@ -369,7 +369,7 @@ function desenha(novo = false) {
   app.querySelectorAll('[data-conta]').forEach((x) => { x.ate = Date.now() + +x.dataset.conta; });
   contar();
 }
-function contar() { app.querySelectorAll('[data-conta]').forEach((x) => { const s = Math.max(0, Math.ceil((x.ate - Date.now()) / 1000)); x.textContent = `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; }); }
+function contar() { app.querySelectorAll('[data-conta]').forEach((x) => { const s = Math.max(0, Math.ceil((x.ate - Date.now()) / 1000)); x.textContent = `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; x.classList.toggle('pouco', s <= 10); }); }
 setInterval(contar, 500);
 
 // ---------- cliques ----------

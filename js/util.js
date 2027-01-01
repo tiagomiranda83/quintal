@@ -3,7 +3,10 @@ export class Aviso extends Error {}
 export const erro = (msg) => { throw new Aviso(msg); };
 
 export const CORES = ['#FF5A4E', '#2F7BFF', '#FFC21A', '#8A4DFF', '#FF6FB5', '#12B5C9', '#FF8A1F', '#3A4A5C', '#7CB518', '#B5651D', '#5B2A86', '#0E7C66'];
-export const AVATARES = ['🦊', '🐼', '🦁', '🐸', '🐙', '🦄', '🐯', '🐧', '🦖', '🐝', '🐳', '🦉', '🚀', '⚽', '🎸', '🍉'];
+const nomeia = (t) => t.split('|').map((x) => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1)]);
+export const BICHINHOS = nomeia('🦊 Raposa|🐼 Panda|🦁 Leão|🐯 Tigre|🐶 Cachorro|🐱 Gato|🐰 Coelho|🐹 Hamster|🐭 Ratinho|🐻 Urso|🐨 Coala|🐵 Macaco|🦍 Gorila|🦥 Preguiça|🐷 Porco|🐮 Vaca|🐴 Cavalo|🦓 Zebra|🦒 Girafa|🐘 Elefante|🦛 Hipopótamo|🦏 Rinoceronte|🦘 Canguru|🦙 Lhama|🐺 Lobo|🦝 Guaxinim|🦔 Ouriço|🦦 Lontra|🐿️ Esquilo|🦇 Morcego|🦉 Coruja|🦅 Águia|🦜 Papagaio|🐧 Pinguim|🦚 Pavão|🦩 Flamingo|🦆 Pato|🐔 Galinha|🐥 Pintinho|🐢 Jabuti|🐊 Jacaré|🦎 Lagarto|🐍 Cobra|🐸 Sapo|🦖 Dinossauro|🐲 Dragão|🦄 Unicórnio|🐳 Baleia|🐬 Golfinho|🦈 Tubarão|🐙 Polvo|🦀 Caranguejo|🐠 Peixe|🦋 Borboleta|🐝 Abelha|🐞 Joaninha|🐌 Caracol|🐜 Formiga');
+export const OUTROS = nomeia('🚀 Foguete|⚽ Bola|🎸 Guitarra|🍉 Melancia|👽 Extraterrestre|👑 Coroa|🌵 Cacto|🌈 Arco-íris|⚡ Raio|🍕 Pizza|🎮 Videogame|🛹 Skate');
+export const AVATARES = [...BICHINHOS, ...OUTROS].map(([a]) => a);
 export const REACOES = ['👏', '😂', '😮', '😭', '🔥', '❤️'];
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

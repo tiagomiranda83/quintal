@@ -1,4 +1,4 @@
-import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=5e5e4bf9';
+import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=0867dbbc';
 
 const DIR = [-1, 0, 1].flatMap((l) => [-1, 0, 1].map((c) => [l, c])).filter(([l, c]) => l || c);
 const viram = (b, i, v) => {

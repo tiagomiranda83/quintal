@@ -1,5 +1,5 @@
-import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=5e5e4bf9';
-import { visual } from '../aparencia.js?v=5e5e4bf9';
+import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=0867dbbc';
+import { visual } from '../aparencia.js?v=0867dbbc';
 
 // Casas 0..63 a partir de a8. Peças: 1 peão, 2 cavalo, 3 bispo, 4 torre, 5 dama, 6 rei; pretas negativas.
 const CAV = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
@@ -153,19 +153,35 @@ export const peca = (p, forma = visual.forma) => {
   return `<svg class="xp ${c}" viewBox="0 0 45 45">${(forma === 'moderno' ? F2 : F)[t]}<path d="M10 36h25v5H10z"/></svg>`;
 };
 
+// relógio: [segundos de cada um, acréscimo por lance] ou [segundos por lance, 'lance']
+const RELOGIOS = { m1: [60, 0], m3: [180, 2], m5: [300, 0], m10: [600, 0], m15: [900, 10], m30: [1800, 0], l30: [30, 'lance'], l60: [60, 'lance'] };
+const resta = (e, agora) => e.rel.r[e.js.indexOf(e.atual)] - (e.rel.desde == null ? 0 : agora - e.rel.desde);
+const hora = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; };
+function esgotou(e) {
+  const k = e.js.indexOf(e.atual), outro = e.js[1 - k]; e.rel.r[k] = 0; e.rel.desde = null;
+  // só com o rei não se dá mate: aí o tempo esgotado vale empate
+  const so = !e.p.b.some((x) => x * (k ? 1 : -1) > 0 && Math.abs(x) !== 6);
+  e.fim = so ? { venceu: [], texto: 'O tempo acabou, mas só com o rei não se ganha: empate.' } : { venceu: [outro], texto: 'O tempo do outro lado acabou!', comNome: true };
+}
+
 export default {
   id: 'xadrez', nome: 'Xadrez', cor: '#E8C9A0', min: 2, max: 2, aparelho: true, empate: true,
   volta: true,
   resumo: 'O clássico, com roque, en passant e promoção. Dá para oferecer empate.',
-  regras: ['As brancas começam. Quem começa muda a cada partida.', 'Toque numa peça para ver aonde ela pode ir.', 'Roque: mova o rei duas casas para o lado da torre.', 'Peão que chega à última fileira, andando ou capturando, é promovido: você escolhe dama, torre, bispo ou cavalo.', 'Empata por afogamento, falta de peças para o mate, posição repetida três vezes, 50 lances sem captura nem peão, ou acordo.'],
-  opcoes: [NIVEL],
-  criar: (js) => ({ js, p: inicio(), meio: 0, hist: {}, ult: null, atual: js[0], n: 0 }),
+  regras: ['As brancas começam. Quem começa muda a cada partida.', 'Toque numa peça para ver aonde ela pode ir.', 'Roque: mova o rei duas casas para o lado da torre.', 'Peão que chega à última fileira, andando ou capturando, é promovido: você escolhe dama, torre, bispo ou cavalo.', 'Com relógio, seu tempo só corre na sua vez e começa depois do primeiro lance das brancas. “3 min + 2 s” quer dizer 3 minutos para cada um, ganhando 2 segundos a cada lance. Zerou, perdeu.', 'Empata por afogamento, falta de peças para o mate, posição repetida três vezes, 50 lances sem captura nem peão, ou acordo.'],
+  opcoes: [{ id: 'relogio', nome: 'Relógio', padrao: 'nao', valores: [['nao', 'Sem relógio'], ['m1', '1 min (bala)'], ['m3', '3 min + 2 s'], ['m5', '5 min (blitz)'], ['m10', '10 min (rápida)'], ['m15', '15 min + 10 s'], ['m30', '30 min (clássica)'], ['l30', '30 s por lance'], ['l60', '1 min por lance']] }, NIVEL],
+  criar(js, op) {
+    const t = Object.hasOwn(RELOGIOS, op?.relogio) ? RELOGIOS[op.relogio] : null;
+    return { js, p: inicio(), meio: 0, hist: {}, ult: null, atual: js[0], n: 0, rel: t && { base: t[0] * 1000, mais: t[1] === 'lance' ? 0 : t[1] * 1000, lance: t[1] === 'lance', r: [t[0] * 1000, t[0] * 1000], desde: null } };
+  },
   vez: (e) => [e.atual],
-  jogar(e, pid, { m }) {
+  jogar(e, pid, { m }, agora) {
+    if (e.rel && resta(e, agora) <= 0) return void esgotou(e);
     if (!Array.isArray(m) || !inteiro(m[0], 64) || !inteiro(m[1], 64)) erro('Jogada inválida.');
     const l = lances(e.p).find((x) => x[0] === m[0] && x[1] === m[1] && (x[2] || 0) === (m[2] || 0));
     if (!l) erro(emXeque(e.p) ? 'Seu rei está em xeque: proteja-o.' : 'Essa peça não pode ir para aí.');
     const come = e.p.b[l[1]] || l[1] === e.p.ep, peao = Math.abs(e.p.b[l[0]]) === 1;
+    if (e.rel) { e.rel.r[e.js.indexOf(pid)] = e.rel.lance ? e.rel.base : resta(e, agora) + (e.rel.desde == null ? 0 : e.rel.mais); e.rel.desde = agora; }
     e.p = faz(e.p, l); e.ult = l; e.n++;
     if (come || peao) { e.meio = 0; e.hist = {}; } else e.meio++;
     const k = chave(e.p); e.hist[k] = (e.hist[k] || 0) + 1;
@@ -177,10 +193,13 @@ export default {
     else if (e.meio >= 100) e.fim = { venceu: [], texto: 'Empate: 50 lances sem captura nem peão.' };
     else e.atual = outro;
   },
-  visao: (e, pid) => ({ js: e.js, b: e.p.b, ult: e.ult, atual: e.atual, xeque: e.xeque, fim: e.fim, lances: !e.fim && pid === e.atual ? lances(e.p) : [] }),
-  bot: (e, pid, nivel, ms = 600) => ({ m: pensa(e.p, e.hist, nivel, ms).m }),
+  tick(e, agora) { if (!e.rel || e.rel.desde == null || resta(e, agora) > 0) return false; esgotou(e); return true; },
+  // depois de desfazer um lance ou de o aparelho dormir, o relógio recomeça de onde estava
+  retoma(e, agora, parado) { if (e.rel?.desde != null) e.rel.desde = parado ? Math.min(agora, e.rel.desde + parado) : agora; },
+  visao: (e, pid, agora) => ({ ...(e.rel && { tempos: e.rel.r, porLance: e.rel.lance, corre: !e.fim && e.rel.desde != null ? e.js.indexOf(e.atual) : -1, resta: Math.max(0, resta(e, agora)) }), js: e.js, b: e.p.b, ult: e.ult, atual: e.atual, xeque: e.xeque, fim: e.fim, lances: !e.fim && pid === e.atual ? lances(e.p) : [] }),
+  bot: (e, pid, nivel, ms = 600) => ({ m: pensa(e.p, e.hist, nivel, e.rel ? Math.min(ms, Math.max(40, e.rel.r[e.js.indexOf(pid)] / 50)) : ms).m }),
   aceitaEmpate(e, pid) { const lado = pid === e.js[0] ? 1 : -1, n = avalia(e.p) * e.p.v * lado; return n < -80 || (e.n > 60 && n < 40); },
-  demora: () => 500,
+  demora: (e, pid) => (e.rel && e.rel.r[e.js.indexOf(pid)] < 30000 ? 120 : 500),
   status(v, ctx) {
     if (v.fim) return '';
     const cor = v.atual === v.js[0] ? 'brancas' : 'pretas';
@@ -201,12 +220,13 @@ export default {
     const conta = (p) => v.b.filter((x) => x === p).length;
     const perdidas = (lado) => [5, 4, 3, 2, 1].map((t) => peca(t * lado).repeat(Math.max(0, [0, 8, 2, 2, 2, 1][t] - conta(t * lado)))).join('');
     const cima = vira ? 1 : -1;
-    return `<div class="perdidas">${perdidas(cima)}</div><div class="tabX"><div class="xadrez">${(vira ? seq(64).reverse() : seq(64)).map((i, k) => {
+    const lado = (l) => { const k = l > 0 ? 0 : 1, c = v.corre === k; return `<div class="ladoX"><div class="perdidas">${perdidas(l)}</div>${v.tempos ? `<b class="relX ${k ? 'pr' : 'br'} ${c ? 'corre' : ''}" role="timer" aria-label="Tempo das ${k ? 'pretas' : 'brancas'}" ${c ? `data-conta="${v.resta}"` : ''}>${hora(c ? v.resta : v.tempos[k])}</b>` : ''}</div>`; };
+    return `${lado(cima)}<div class="tabX"><div class="xadrez">${(vira ? seq(64).reverse() : seq(64)).map((i, k) => {
       const p = v.b[i], esc2 = ((i >> 3) + (i & 7)) % 2;
       const cl = [esc2 ? 'e' : 'c', sel === i ? 'sel' : '', alvos.has(i) ? (p ? 'come' : 'alvo') : '', v.ult && (v.ult[0] === i || v.ult[1] === i) ? 'ult' : '', rei === i ? 'xeque' : '', ctx.dica?.casas?.includes(i) ? 'dicaC' : ''].join(' ');
       return `<button class="${cl}" data-k="x${i}" data-a="casa" data-x="${i}" ${ctx.minhaVez ? '' : 'aria-disabled="true"'} aria-label="${casa(i)}, ${p ? `${NOMES[Math.abs(p)]} ${p > 0 ? 'branco' : 'preto'}` : 'vazia'}">${k % 8 === 0 ? `<i class="num">${8 - (i >> 3)}</i>` : ''}${k > 55 ? `<i class="let">${'abcdefgh'[i & 7]}</i>` : ''}${p ? peca(p) : ''}</button>`;
     }).join('')}</div>
-    ${promo && ctx.minhaVez ? `<div class="veu"><div class="papel promo" role="dialog" aria-label="Promoção do peão"><p><b>Promoção!</b> Seu peão vira:</p>${[5, 4, 3, 2].map((t) => `<button data-m="${jm({ m: [...promo, t] })}" aria-label="${NOMES[t]}">${peca(t * (v.atual === v.js[0] ? 1 : -1))}<small>${NOMES[t]}</small></button>`).join('')}<button class="volta" data-a="desfaz">Escolher outro lance</button></div></div>` : ''}</div><div class="perdidas">${perdidas(-cima)}</div>`;
+    ${promo && ctx.minhaVez ? `<div class="veu"><div class="papel promo" role="dialog" aria-label="Promoção do peão"><p><b>Promoção!</b> Seu peão vira:</p>${[5, 4, 3, 2].map((t) => `<button data-m="${jm({ m: [...promo, t] })}" aria-label="${NOMES[t]}">${peca(t * (v.atual === v.js[0] ? 1 : -1))}<small>${NOMES[t]}</small></button>`).join('')}<button class="volta" data-a="desfaz">Escolher outro lance</button></div></div>` : ''}</div>${lado(-cima)}`;
   },
   acoes: {
     desfaz(ctx) { ctx.local.promo = ctx.local.sel = null; ctx.redesenhar(); },

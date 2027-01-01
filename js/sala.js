@@ -1,9 +1,9 @@
 // A sala. Um aparelho é o "dono": guarda o jogo de verdade, confere as jogadas
 // e manda para cada pessoa só o que ela pode ver. Os outros são "convidados".
 // A conversa entre aparelhos é direta (WebRTC); o PeerJS só apresenta um ao outro.
-import { JOGOS } from './jogos/lista.js?v=5e5e4bf9';
-import { CAMP, TIPOS } from './catalogo.js?v=5e5e4bf9';
-import { Aviso, CORES, REACOES, embaralha, sorteia, seq } from './util.js?v=5e5e4bf9';
+import { JOGOS } from './jogos/lista.js?v=0867dbbc';
+import { CAMP, TIPOS } from './catalogo.js?v=0867dbbc';
+import { Aviso, CORES, REACOES, embaralha, sorteia, seq } from './util.js?v=0867dbbc';
 
 const PREFIXO = 'quintal-jogos-';
 const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ';
@@ -40,6 +40,8 @@ export class Dono {
       jogs: [{ id: 'p1', token: perfil.token, nome: perfil.nome, avatar: perfil.avatar, cor: CORES[0], tipo: 'gente', on: true, pts: 0 }],
     };
     this.st = { placar: placarNovo(), voto: null, sug: {}, querem: [], oferta: null, ofertas: {}, hist: [], ajuda: null, ...this.st };
+    this.st.op = { ...opPadrao(this.G), ...this.st.op }; // opções criadas depois que a sala foi guardada
+    if (this.st.e && !this.st.e.fim) this.G.retoma?.(this.st.e, Date.now());
     this.ligarRitmo();
     if (salvo) this.st.jogs.forEach((j) => { if (j.tipo === 'gente' && j.id !== 'p1') j.on = false; });
     // partida guardada por uma versão antiga do site: volta para a sala em vez de travar
@@ -122,7 +124,8 @@ export class Dono {
     if (j) { j.on = false; this.mudou(); }
   }
   pulso() {
-    const agora = Date.now();
+    const agora = Date.now(), dormiu = agora - (this.ultPulso || agora); this.ultPulso = agora;
+    if (dormiu > 5000 && this.st.fase === 'jogo' && !this.st.e.fim) { this.G.retoma?.(this.st.e, agora, dormiu); this.mudou(); }
     for (const pid in this.conns) if (agora - this.visto[pid] > 14000) { this.conns[pid].close(); this.caiu(pid); }
     this.conferirVoto(agora);
     const { e, fase } = this.st;
@@ -182,7 +185,7 @@ export class Dono {
     else if (q === 'recusa') { st.oferta = null; this.contar(`${nome(pid)} não aceitou. O jogo segue!`); }
     else if (!st.oferta.sim.includes(pid)) st.oferta.sim.push(pid);
     if (st.oferta?.tipo === 'volta' && quem.every((p) => st.oferta.sim.includes(p))) {
-      const i = st.hist.findLastIndex((h) => h.p === st.oferta.de); this.pararRelogios(); st.e = JSON.parse(st.hist[i].e); st.hist.length = i; st.oferta = null; st.ajuda = null;
+      const i = st.hist.findLastIndex((h) => h.p === st.oferta.de); this.pararRelogios(); st.e = JSON.parse(st.hist[i].e); G.retoma?.(st.e, Date.now()); st.hist.length = i; st.oferta = null; st.ajuda = null;
       return this.mudou();
     }
     if (st.oferta && quem.every((p) => st.oferta.sim.includes(p))) e.fim = { venceu: [], texto: 'Empate de comum acordo!' };

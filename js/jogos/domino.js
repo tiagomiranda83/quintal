@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, esc, inteiro, jm, lista, pintas, seq } from '../util.js?v=5e5e4bf9';
+import { NIVEL, embaralha, erro, esc, inteiro, jm, lista, pintas, seq } from '../util.js?v=0867dbbc';
 
 const soma = (m) => m.reduce((n, [a, b]) => n + a + b, 0);
 const time = (e, pid) => (e.duplas ? e.js.indexOf(pid) % 2 : e.js.indexOf(pid));
@@ -22,7 +22,7 @@ const poe = (mesa, [a, b], lado) => {
 function distribui(e, comeca) {
   const pedras = embaralha(seq(7).flatMap((a) => seq(a + 1).map((b) => [b, a])));
   e.mao = Object.fromEntries(e.js.map((p) => [p, pedras.splice(0, 7).sort((x, y) => x[0] - y[0] || x[1] - y[1])]));
-  e.monte = pedras; e.mesa = []; e.passes = 0; e.fase = 'jogo'; e.res = null; e.ult = null; e.abre = null;
+  e.monte = pedras; e.mesa = []; e.esq = 0; e.passes = 0; e.fase = 'jogo'; e.res = null; e.ult = null; e.abre = null;
   if (comeca) { e.atual = comeca; return; }
   // na primeira rodada sai a maior carroça; sem carroça, a pedra mais alta
   let melhor = -1;
@@ -50,6 +50,29 @@ function acabaRodada(e, bateu, agora) {
     if (!e.fim.venceu.length) e.fim.texto = 'Fechou empatado!';
   } else if (max >= e.alvo && new Set(lider.map((p) => time(e, p))).size === 1) e.fim = { venceu: lider };
   else { e.fase = 'mostra'; e.ate = agora + 8000; e.sai = quem || e.js[(e.js.indexOf(e.atual) + 1) % e.js.length]; }
+}
+// Desenho da mesa: a primeira pedra fica no meio; cada ponta anda na horizontal e, perto da borda,
+// uma pedra em pé faz a curva. A ponta direita desce, a esquerda sobe. Medidas em meias-pedras.
+export function arranja(mesa, esq, L) {
+  if (!mesa.length) return [];
+  const k0 = Math.min(esq || 0, mesa.length - 1), r = [], poeR = (i, x, y, w, h, m, n) => r.push({ i, x, y, w, h, p: [m, n] });
+  const dupla = ([a, b]) => a === b, m0 = mesa[k0], ini = dupla(m0) ? 0.5 : 1;
+  poeR(k0, -ini, dupla(m0) ? -1 : -0.5, ini * 2, dupla(m0) ? 2 : 1, ...m0);
+  const braco = (idx, s) => { // s = 1: direita e para baixo; -1: a mesma conta, girada meia-volta
+    const solta = (i, x, y, w, h, m, n) => (s > 0 ? poeR(i, x, y, w, h, m, n) : poeR(i, -x - w, -y - h, w, h, n, m));
+    let x = ini, y = 0, d = 1, curva = false; // x é a beirada livre, d o sentido
+    for (const i of idx) {
+      const [a, b] = s > 0 ? mesa[i] : [...mesa[i]].reverse(), du = a === b; // a encosta, b fica livre
+      if (curva) { // logo depois da pedra em pé, a próxima começa embaixo dela
+        curva = false;
+        if (du) { solta(i, x - 1, y - 0.5, 2, 1, a, b); x += d; } else { solta(i, d > 0 ? x - 0.5 : x - 1.5, y - 0.5, 2, 1, ...(d > 0 ? [a, b] : [b, a])); x += d * 1.5; }
+      } else if (du) { solta(i, d > 0 ? x : x - 1, y - 1, 1, 2, a, b); x += d; } else if (d * x + 2 <= L) { solta(i, d > 0 ? x : x - 2, y - 0.5, 2, 1, ...(d > 0 ? [a, b] : [b, a])); x += 2 * d; } else {
+        solta(i, d > 0 ? x : x - 1, y - 0.5, 1, 2, a, b); x += d * 0.5; y += 2; d = -d; curva = true;
+      }
+    }
+  };
+  braco(seq(mesa.length - k0 - 1).map((k) => k0 + 1 + k), 1); braco(seq(k0).map((k) => k0 - 1 - k), -1);
+  return r.sort((a, b) => a.i - b.i);
 }
 const passaVez = (e) => { e.atual = e.js[(e.js.indexOf(e.atual) + 1) % e.js.length]; };
 
@@ -92,7 +115,7 @@ export default {
     const ls = lados(e, p);
     if (!ls.length) erro(e.abre && !e.mesa.length ? `Comece com a pedra ${e.abre.join('-')}.` : 'Essa pedra não encaixa.');
     const lado = ls.includes(m.lado) ? m.lado : ls[0];
-    e.mesa = poe(e.mesa, p, lado); mao.splice(m.i, 1); e.passes = 0; e.abre = null;
+    if (e.mesa.length && lado === 'e') e.esq = (e.esq || 0) + 1; e.mesa = poe(e.mesa, p, lado); mao.splice(m.i, 1); e.passes = 0; e.abre = null;
     let n = 0;
     if (e.estilo === 'cinco') { n = valorPontas(e.mesa); n = n % 5 ? 0 : n; if (n) da(e, pid, n); }
     e.ult = { pid, t: 'jogou', lado, n };
@@ -103,7 +126,7 @@ export default {
   visao(e, pid) {
     const abriu = e.fase === 'mostra' || e.fim;
     return {
-      js: e.js, estilo: e.estilo, alvo: e.alvo, duplas: e.duplas, ronda: e.ronda, pts: e.pts, mesa: e.mesa, atual: e.atual, fase: e.fase, ult: e.ult, res: e.res, fim: e.fim, monte: e.monte.length,
+      js: e.js, estilo: e.estilo, alvo: e.alvo, duplas: e.duplas, ronda: e.ronda, pts: e.pts, mesa: e.mesa, esq: e.esq || 0, atual: e.atual, fase: e.fase, ult: e.ult, res: e.res, fim: e.fim, monte: e.monte.length,
       n: Object.fromEntries(e.js.map((p) => [p, e.mao[p].length])), mao: e.mao[pid] || null, pode: e.fase === 'jogo' && !e.fim && pid === e.atual ? e.mao[pid].map((p) => lados(e, p)) : [], todas: abriu ? e.mao : null,
     };
   },
@@ -136,15 +159,19 @@ export default {
   desenhar(v, ctx) {
     const { ponta: sel } = ctx.local, pt = pontas(v.mesa);
     const outros = v.js.filter((p) => p !== ctx.eu).map((p) => `<span>${esc(ctx.nome(p, true))}${v.duplas && v.mao && v.js.indexOf(p) % 2 === v.js.indexOf(ctx.eu) % 2 ? ' (sua dupla)' : ''}: ${v.todas ? (v.todas[p].map((x) => pedra(x, { deitada: true })).join('') || 'bateu!') : `${v.n[p]} pedra${v.n[p] === 1 ? '' : 's'}`}</span>`).join('');
+    const L = (globalThis.innerWidth || 390) < 700 ? 4 : 9, W = (L + 2.5) * 2, ps = arranja(v.mesa, v.esq, L), y0 = Math.min(-2, ...ps.map((q) => q.y)) - 0.4, H = Math.max(2, ...ps.map((q) => q.y + q.h)) + 0.4 - y0;
+    const lugar = (q) => `left:${((q.x + W / 2) / W) * 100}%;top:${((q.y - y0) / H) * 100}%;width:${(q.w / W) * 100}%;height:${(q.h / H) * 100}%`;
+    const escolhe = sel != null && ctx.minhaVez && v.pode[sel]?.length > 1, fimD = v.mesa.length - 1, gira = ctx.local.gira;
     const nada = ctx.minhaVez && !v.pode.some((l) => l.length);
     return `<div class="faixa domino-outros">${outros}${v.estilo !== 'passa' ? `<span>Monte: ${v.monte}</span>` : ''}</div>
-      <div class="mesaD">${v.mesa.length ? v.mesa.map((p, i) => pedra(p, { deitada: p[0] !== p[1], classe: (i === 0 && v.ult?.lado === 'e') || (i === v.mesa.length - 1 && v.ult?.lado === 'd') ? 'nova' : '' })).join('') : '<p>A mesa está vazia.</p>'}</div>
-      ${pt ? `<p class="dica">Pontas: <b>${pt[0]}</b> à esquerda e <b>${pt[1]}</b> à direita${v.estilo === 'cinco' ? `. Somam ${valorPontas(v.mesa)}` : ''}</p>` : ''}
-      ${sel != null && ctx.minhaVez && v.pode[sel]?.length > 1 ? `<div class="linha"><button class="bt" data-m="${jm({ i: sel, lado: 'e' })}">Esquerda (${pt[0]})</button><button class="bt" data-m="${jm({ i: sel, lado: 'd' })}">Direita (${pt[1]})</button></div>` : ''}
-      ${v.mao ? `<div class="mao">${v.mao.map((p, i) => `<button data-k="p${p.join('')}" data-a="pega" data-x="${i}" class="${ctx.minhaVez ? (v.pode[i].length ? 'pode' : 'naoPode') : ''} ${sel === i ? 'sel' : ''}" ${ctx.minhaVez && v.pode[i].length ? '' : 'aria-disabled="true"'} aria-label="Pedra ${p.join(' e ')}">${pedra(p)}</button>`).join('')}</div>` : ''}
+      <div class="mesaD">${v.mesa.length ? `<div class="trilhaD" style="aspect-ratio:${W}/${H.toFixed(2)}">${ps.map((q) => `<div class="lugarD" style="${lugar(q)}">${pedra(q.p, { deitada: q.w > q.h, classe: (q.i === 0 && v.ult?.lado === 'e') || (q.i === fimD && v.ult?.lado === 'd') ? 'nova' : '' })}</div>`).join('')}${escolhe ? [['e', 0], ['d', fimD]].map(([lado, i]) => `<button class="alvoD" style="${lugar(ps[i])}" data-m="${jm({ i: sel, lado })}" aria-label="Encostar na ponta ${pt[lado === 'e' ? 0 : 1]}"></button>`).join('') : ''}</div>` : '<p>A mesa está vazia.</p>'}</div>
+      ${pt ? `<p class="dica">Pontas abertas: <b>${pt[0]}</b> e <b>${pt[1]}</b>${v.estilo === 'cinco' ? `. Somam ${valorPontas(v.mesa)}` : ''}</p>` : ''}
+      ${escolhe ? `<p class="dica">Toque na ponta onde quer encostar.</p><div class="linha"><button class="bt" data-m="${jm({ i: sel, lado: 'e' })}">Na ponta ${pt[0]}</button><button class="bt" data-m="${jm({ i: sel, lado: 'd' })}">Na ponta ${pt[1]}</button></div>` : ''}
+      ${v.mao ? `<div class="mao">${v.mao.map((p, i) => `<button data-k="p${p.join('')}" data-a="pega" data-x="${i}" class="${ctx.minhaVez ? (v.pode[i].length ? 'pode' : 'naoPode') : ''} ${sel === i ? 'sel' : ''}" ${ctx.minhaVez && v.pode[i].length ? '' : 'aria-disabled="true"'} aria-label="Pedra ${p.join(' e ')}">${pedra(gira ? [p[1], p[0]] : p)}</button>`).join('')}</div>${v.mao.length && !v.fim ? '<div class="linha"><button class="discreto" data-k="gira" data-a="gira">Girar as pedras de cabeça para baixo</button></div>' : ''}` : ''}
       ${nada ? `<div class="linha">${v.estilo !== 'passa' && v.monte ? `<button class="bt" data-m="${jm({ compra: 1 })}">Comprar pedra</button>` : `<button class="bt" data-m="${jm({ passa: 1 })}">Passar a vez</button>`}</div>` : ''}`;
   },
   acoes: {
+    gira(ctx) { ctx.local.gira = !ctx.local.gira; ctx.redesenhar(); },
     pega(ctx, x, v) {
       const i = +x, l = v.pode[i], pt = pontas(v.mesa);
       if (l.length > 1 && pt[0] !== pt[1]) { ctx.local.ponta = ctx.local.ponta === i ? null : i; return ctx.redesenhar(); }
