@@ -1,4 +1,4 @@
-import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=0867dbbc';
+import { NIVEL, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=b359f558';
 
 // Casas 0..5 e depósito 6 de quem começa; 7..12 e depósito 13 do outro. Regra Kalah.
 export function semeia(b, i) {

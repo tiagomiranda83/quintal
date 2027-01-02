@@ -1,6 +1,6 @@
-import { NIVEL, embaralha, erro, esc, inteiro, jm, semAcento, seq, sorteia } from '../util.js?v=0867dbbc';
-import { STOP } from '../dados/stop.js?v=0867dbbc';
-import { carrega, estranha as fora, palavra, pronto } from '../dicionario.js?v=0867dbbc';
+import { NIVEL, embaralha, erro, esc, inteiro, jm, semAcento, seq, sorteia } from '../util.js?v=b359f558';
+import { STOP } from '../dados/stop.js?v=b359f558';
+import { carrega, estranha as fora, palavra, pronto } from '../dicionario.js?v=b359f558';
 
 const CATS = Object.keys(STOP), LETRAS = [...'ABCDEFGLMPRSTV'];
 const norma = (s) => semAcento(String(s ?? '')).replace(/[^A-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim();

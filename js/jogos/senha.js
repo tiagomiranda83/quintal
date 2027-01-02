@@ -1,4 +1,4 @@
-import { NIVEL, acaso, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=0867dbbc';
+import { NIVEL, acaso, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=b359f558';
 
 const CORES = ['#E5484D', '#2F7BFF', '#F2B705', '#2BA84A', '#8A4DFF', '#FF8A1F', '#12B5C9', '#E667A8'], FORMAS = ['●', '■', '▲', '◆', '★', '✚', '♥', '☾'];
 export function compara(segredo, t) {
@@ -10,7 +10,7 @@ const MAX = 10;
 const acabou = (e, p) => e.t[p].length >= MAX || e.t[p].at(-1)?.r[0] === e.n;
 
 export default {
-  id: 'senha', nome: 'Senha', cor: '#B8E0A2', min: 1, max: 8,
+  id: 'senha', nome: 'Senha', cor: '#B8E0A2', min: 1, max: 8, aparelho: true, sigilo: true,
   resumo: 'Descubra a sequência secreta de cores com as dicas de cada tentativa.',
   regras: ['O site esconde uma sequência de cores, a mesma para todos.', 'Monte um palpite e confira. Pino preto: cor certa no lugar certo. Pino branco: a cor existe, mas em outro lugar.', 'Os pinos não dizem qual cor acertou. É aí que entra a lógica!', 'São dez tentativas. Ganha quem descobrir com menos.'],
   opcoes: [{ id: 'jeito', nome: 'Dificuldade', padrao: 'f', valores: [['f', '4 cores, sem repetir'], ['m', '4 cores, pode repetir'], ['d', '5 cores, pode repetir']] }, NIVEL],

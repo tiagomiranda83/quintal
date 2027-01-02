@@ -1,5 +1,5 @@
-import { NIVEL, acaso, embaralha, erro, esc, inteiro, semAcento, seq, sorteia } from '../util.js?v=0867dbbc';
-import { PALAVRAS } from '../dados/palavras.js?v=0867dbbc';
+import { NIVEL, acaso, embaralha, erro, esc, inteiro, semAcento, seq, sorteia } from '../util.js?v=b359f558';
+import { PALAVRAS } from '../dados/palavras.js?v=b359f558';
 
 const DIR = { f: [[0, 1], [1, 0]], m: [[0, 1], [1, 0], [1, 1], [-1, 1]], d: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]] };
 const limpa = (w) => semAcento(w).replace(/[^A-Z]/g, '');
@@ -30,7 +30,7 @@ const entre = (n, a, b) => {
 };
 
 export default {
-  id: 'caca', nome: 'Caça-palavras', cor: '#F7D98B', min: 1, max: 8,
+  id: 'caca', nome: 'Caça-palavras', cor: '#F7D98B', min: 1, max: 8, aparelho: true, rodizio: (m, aviso) => !aviso,
   resumo: 'Todos no mesmo quadro: quem enxergar primeiro fica com a palavra.',
   regras: ['Ache as palavras da lista escondidas no quadro.', 'Toque na primeira letra e depois na última.', 'A palavra encontrada fica com a sua cor e vale um ponto.', 'No médio há diagonais. No difícil, também de trás para a frente.'],
   opcoes: [

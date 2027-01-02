@@ -1,6 +1,6 @@
-import { NIVEL, embaralha, erro, esc, jm, semAcento, seq, sorteia } from '../util.js?v=0867dbbc';
-import { CINCO } from '../dados/cinco.js?v=0867dbbc';
-import { exige, nome, palavra, pronto } from '../dicionario.js?v=0867dbbc';
+import { NIVEL, embaralha, erro, esc, jm, semAcento, seq, sorteia } from '../util.js?v=b359f558';
+import { CINCO } from '../dados/cinco.js?v=b359f558';
+import { exige, nome, palavra, pronto } from '../dicionario.js?v=b359f558';
 
 const MAX = 6, LINHAS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 // 2: letra no lugar certo, 1: existe em outro lugar, 0: não tem
@@ -18,7 +18,7 @@ const SIMPLES = CINCO.map(semAcento);
 const recusa = (t) => (palavra(t) ? '' : nome(t) ? `${t} é nome próprio. Tente uma palavra comum.` : `${t} não está no dicionário.`);
 
 export default {
-  dicionario: true, id: 'termo', nome: 'Palavra secreta', cor: '#9BD0F5', min: 1, max: 12,
+  dicionario: true, id: 'termo', nome: 'Palavra secreta', cor: '#9BD0F5', min: 1, max: 12, aparelho: true, sigilo: true,
   resumo: 'Cinco letras, seis tentativas. As cores contam se você está perto.',
   regras: ['Todos procuram a mesma palavra de cinco letras, cada um na sua grade.', 'Verde: letra certa no lugar certo. Amarelo: a letra existe, mas em outro lugar. Cinza: não tem.', 'Só valem palavras do dicionário: verbo conjugado e plural pode, inventada não. Se não existir, você não perde a tentativa.', 'Não precisa pôr acento nem cedilha.', 'Quanto menos tentativas, mais pontos: 6 na primeira, 1 na última.'],
   opcoes: [{ id: 'rondas', nome: 'Palavras', padrao: 3, valores: [[1, '1'], [3, '3'], [5, '5']] }, NIVEL],

@@ -1,4 +1,4 @@
-import { NIVEL, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=0867dbbc';
+import { NIVEL, erro, esc, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=b359f558';
 
 // Traços: primeiro os deitados ((n+1) linhas de n), depois os em pé (n linhas de n+1).
 const total = (n) => 2 * n * (n + 1);

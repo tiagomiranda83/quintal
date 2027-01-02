@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=0867dbbc';
+import { NIVEL, embaralha, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=b359f558';
 
 const NAIPE = ['♠', '♥', '♦', '♣'], NNAIPE = ['espadas', 'copas', 'ouros', 'paus'], VAL = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const n = (c) => ((c / 13) | 0), r = (c) => c % 13;
@@ -19,7 +19,7 @@ function compra(e, pid, q) {
 const carta = (c, extra = '') => `<span class="cartaB ${n(c) === 1 || n(c) === 2 ? 'verm' : ''} ${extra}"><b>${VAL[r(c)]}</b><i>${NAIPE[n(c)]}\uFE0E</i></span>`;
 
 export default {
-  id: 'maumau', nome: 'Mau-mau', cor: '#F58FA8', min: 2, max: 6, empate: true,
+  id: 'maumau', nome: 'Mau-mau', cor: '#F58FA8', min: 2, max: 6, aparelho: true, sigilo: true, empate: true,
   resumo: 'Cartas: combine naipe ou número, use as especiais e livre-se da mão primeiro.',
   regras: ['Na sua vez, jogue uma carta do mesmo naipe ou do mesmo valor da que está na mesa.', '7: o próximo compra duas. Se ele também tiver um 7, joga e a conta passa adiante.', 'Ás: pula a vez do próximo. Dama: inverte o sentido.', 'Valete: vale sempre, e você escolhe o naipe.', 'Sem carta que sirva, compre uma. Se ela servir, pode jogar. Ganha quem ficar sem cartas.'],
   opcoes: [NIVEL],

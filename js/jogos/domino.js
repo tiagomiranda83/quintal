@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, esc, inteiro, jm, lista, pintas, seq } from '../util.js?v=0867dbbc';
+import { NIVEL, embaralha, erro, esc, inteiro, jm, lista, pintas, seq } from '../util.js?v=b359f558';
 
 const soma = (m) => m.reduce((n, [a, b]) => n + a + b, 0);
 const time = (e, pid) => (e.duplas ? e.js.indexOf(pid) % 2 : e.js.indexOf(pid));
@@ -81,7 +81,7 @@ const pedra = ([a, b], { deitada = false, classe = '' } = {}) => (deitada
   : `<svg class="pedraD v ${classe}" viewBox="0 0 32 62"><rect x="1" y="1" width="30" height="60" rx="5"/><path d="M5 31h22"/><g transform="translate(1 1)">${pintas(a)}</g><g transform="translate(1 31)">${pintas(b)}</g></svg>`);
 
 export default {
-  id: 'domino', nome: 'Dominó', cor: '#A8D86E', min: 2, max: 4, empate: true,
+  id: 'domino', nome: 'Dominó', cor: '#A8D86E', min: 2, max: 4, aparelho: true, sigilo: true, lacre: (e) => e.ronda, empate: true,
   resumo: 'Três estilos: com compra, sem compra ou pontas de cinco. Com 4 pessoas, dá para jogar em duplas.',
   regras: ['Cada pessoa recebe 7 pedras. Na primeira rodada sai a maior carroça.', 'Com compra: quem não tem pedra compra do monte até ter. Sem compra: passa a vez.', 'Pontas de cinco: se as duas pontas somarem um múltiplo de 5, você ganha essa soma em pontos. Carroça na ponta conta dobrado.', 'Quem bate soma os pontos das pedras dos adversários. Se o jogo fechar, ganha quem tiver menos pontos na mão.', 'Em duplas, joga junto com você a pessoa da frente. Os pontos são da dupla.'],
   opcoes: [

@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, jm, sorteia } from '../util.js?v=0867dbbc';
+import { NIVEL, acaso, erro, esc, jm, sorteia } from '../util.js?v=b359f558';
 
 // Jogo ao vivo: o dono da sala anda o relógio e manda o quadro para todos.
 const W = 30, H = 20, DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -7,9 +7,9 @@ function nasce(e, s) {
   for (let k = 0; k < 60; k++) { const x = 5 + acaso(W - 10), y = 4 + acaso(H - 8), d = x < W / 2 ? 1 : 3, b = [0, 1, 2].map((i) => cod(x - DIR[d][0] * i, y)); const frente = [1, 2, 3, 4].map((i) => cod(x + DIR[d][0] * i, y)); if ([...b, ...frente].every((i) => !e.c.some((o) => o !== s && o.vivo && o.b.includes(i)))) { Object.assign(s, { b, d, q: [], vivo: true, volta: 0, cresce: 1 }); return; } }
 }
 export default {
-  id: 'cobras', nome: 'Arena das cobras', cor: '#7CCF9A', min: 1, max: 6, ritmo: 150,
+  id: 'cobras', nome: 'Arena das cobras', cor: '#7CCF9A', min: 1, max: 6, aparelho: true, ritmo: 150,
   resumo: 'Ação ao vivo: coma, cresça e feche o caminho dos outros. Todos na mesma arena.',
-  regras: ['Deslize o dedo, use as setas do teclado ou os botões para virar.', 'Fruta vale 1 ponto e faz crescer. A estrela vale 5.', 'Bateu em outra cobra ou em si mesma, você perde alguns pontos e renasce logo depois.', 'As paredes se atravessam: saiu de um lado, entra pelo outro.', 'Quem derruba uma cobra ganha 3 pontos. No fim do tempo, vence a maior pontuação.'],
+  regras: ['Deslize o dedo, use as setas do teclado ou os botões para virar.', 'Dois no mesmo aparelho: cada um tem os seus botões. No teclado, um usa as setas e o outro as letras W, A, S e D.', 'Fruta vale 1 ponto e faz crescer. A estrela vale 5.', 'Bateu em outra cobra ou em si mesma, você perde alguns pontos e renasce logo depois.', 'As paredes se atravessam: saiu de um lado, entra pelo outro.', 'Quem derruba uma cobra ganha 3 pontos. No fim do tempo, vence a maior pontuação.'],
   opcoes: [{ id: 'seg', nome: 'Tempo', padrao: 90, valores: [[60, '1 min'], [90, '1 min e meio'], [180, '3 min']] }, { id: 'vel', nome: 'Velocidade', padrao: 1, valores: [[2, 'Calma'], [1, 'Normal']] }, NIVEL],
   criar(js, op, agora) { const e = { js, c: js.map((p) => ({ p, b: [], d: 1, q: [], vivo: false, volta: 0 })), com: [], est: null, pts: Object.fromEntries(js.map((p) => [p, 0])), ini: agora + 3200, ate: agora + 3200 + op.seg * 1000, vel: op.vel, k: 0 }; e.c.forEach((s) => nasce(e, s)); while (e.com.length < 4 + js.length) e.com.push(livre(e)); return e; },
   vez: () => [], livre: () => true,
@@ -41,7 +41,7 @@ export default {
   bot: () => null,
   pontos: (v) => v.pts,
   status: (v) => (v.fim ? '' : v.larga ? 'Preparar…' : 'Valendo!'),
-  desenhar: (v, ctx) => `<div class="arena" data-desliza="1"><canvas id="arena" width="${W * 32}" height="${H * 32}" role="img" aria-label="Arena"></canvas>${v.fim ? '' : `<span class="relogio" data-conta="${v.resta}"></span>`}${v.larga ? `<b class="contaR">${Math.ceil(v.resta / 1000)}</b>` : ''}</div>${v.js.includes(ctx.eu) && !v.fim ? `<div class="setas">${[['c', 0, '▲', 'Para cima'], ['e', 3, '◀', 'Para a esquerda'], ['d', 1, '▶', 'Para a direita'], ['b', 2, '▼', 'Para baixo']].map(([c, d, s, n]) => `<button class="s-${c}" data-k="s${d}" data-m="${jm({ d })}" aria-label="${n}">${s}\uFE0E</button>`).join('')}</div>` : ''}<p class="dica">${v.js.includes(ctx.eu) ? `Você é a cobra ${esc(ctx.jog(ctx.eu).avatar)}` : ''}</p>`,
+  desenhar: (v, ctx) => `<div class="arena" ${ctx.varios ? '' : 'data-desliza="1"'}><canvas id="arena" width="${W * 32}" height="${H * 32}" role="img" aria-label="Arena"></canvas>${v.fim ? '' : `<span class="relogio" data-conta="${v.resta}"></span>`}${v.larga ? `<b class="contaR">${Math.ceil(v.resta / 1000)}</b>` : ''}</div>${v.js.includes(ctx.eu) && !v.fim ? `<div class="controles">${ctx.daqui.map((q, nq) => `<div class="controle" style="--cor:${ctx.jog(q).cor}">${ctx.varios ? `<small>${esc(ctx.jog(q).avatar)} ${esc(ctx.jog(q).nome)}${nq < 2 ? `<em> (${nq ? 'WASD' : 'setas'})</em>` : ''}</small>` : ''}<div class="setas">${[['c', 0, '▲', 'Para cima'], ['e', 3, '◀', 'Para a esquerda'], ['d', 1, '▶', 'Para a direita'], ['b', 2, '▼', 'Para baixo']].map(([c, d, s, n]) => `<button class="s-${c}" data-k="s${d}${q}" data-p="${q}" data-ja="1" data-m="${jm({ d })}" aria-label="${n}">${s}\uFE0E</button>`).join('')}</div></div>`).join('')}</div>` : ''}<p class="dica">${v.js.includes(ctx.eu) && !ctx.varios ? `Você é a cobra ${esc(ctx.jog(ctx.eu).avatar)}` : ''}</p>`,
   pinta(raiz, v, ctx) {
     const el = raiz.querySelector('#arena'); if (!el) return; const g = el.getContext('2d'), T = 32, cs = getComputedStyle(document.documentElement);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.fillStyle = (x + y) % 2 ? '#d9ecc9' : '#e4f3d7'; g.fillRect(x * T, y * T, T, T); }
@@ -51,10 +51,10 @@ export default {
       if (!s) continue; const b = s.split(' ').map((q) => parseInt(q, 36)).map(xy), cor = ctx.jog(p).cor; g.lineCap = g.lineJoin = 'round';
       for (const [w, c] of [[28, 'rgba(30,50,40,.28)'], [24, cor], [8, 'rgba(255,255,255,.35)']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); b.forEach(([x, y], i) => { const a = b[i - 1]; if (!a || Math.hypot(a[0] - x, a[1] - y) > T * 1.5) g.moveTo(x, y); else g.lineTo(x, y); }); if (b.length === 1) g.lineTo(b[0][0] + 0.1, b[0][1]); g.stroke(); }
       const [x, y] = b[0], [dx, dy] = DIR[d]; for (const l of [-1, 1]) { const ex = x + dx * 5 - dy * 6 * l, ey = y + dy * 5 + dx * 6 * l; g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, 5, 0, 7); g.fill(); g.fillStyle = '#1c2430'; g.beginPath(); g.arc(ex + dx * 2, ey + dy * 2, 2.6, 0, 7); g.fill(); }
-      if (p === ctx.eu) { g.font = '20px sans-serif'; g.fillText(ctx.jog(p).avatar, x, y - 28); }
+      if (ctx.daqui.includes(p)) { g.font = '20px sans-serif'; g.fillText(ctx.jog(p).avatar, x, y - 28); }
     }
   },
   desliza(ctx, v, d) { ctx.jogar({ d: { c: 0, d: 1, b: 2, e: 3 }[d] }); },
-  tecla(ctx, v, k) { const d = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 }[k]; if (d !== undefined) { ctx.jogar({ d }); return true; } },
+  tecla(ctx, v, k) { const d = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 }[k.length === 1 ? k.toLowerCase() : k]; if (d !== undefined) { ctx.jogar({ d }, ctx.varios ? ctx.daqui[k.length === 1 ? 1 : 0] : undefined); return true; } },
 };
 void sorteia;

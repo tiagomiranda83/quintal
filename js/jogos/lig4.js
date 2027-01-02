@@ -1,4 +1,4 @@
-import { NIVEL, erro, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=0867dbbc';
+import { NIVEL, erro, inteiro, jm, proximo, seq, sorteia } from '../util.js?v=b359f558';
 
 const TAM = { 2: [7, 6], 3: [9, 7], 4: [10, 7] };
 const DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];

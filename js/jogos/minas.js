@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=0867dbbc';
+import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=b359f558';
 
 const TAM = { f: [8, 8, 9], m: [9, 11, 17], d: [10, 14, 28] };
 const viz = (C, L, i) => { const c = i % C, l = (i / C) | 0, r = []; for (let y = l - 1; y <= l + 1; y++) for (let x = c - 1; x <= c + 1; x++) if ((x !== c || y !== l) && x >= 0 && y >= 0 && x < C && y < L) r.push(y * C + x); return r; };
@@ -8,7 +8,7 @@ const chave = (e, pid) => (e.modo === 'juntos' ? 'todos' : pid);
 const faltam = (e, t) => t.filter((x, i) => (x === null || x === 'f') && !e.minas.includes(i)).length;
 
 export default {
-  id: 'minas', nome: 'Campo minado', cor: '#A9C7D8', min: 1, max: 8,
+  id: 'minas', nome: 'Campo minado', cor: '#A9C7D8', min: 1, max: 8, aparelho: (op) => op.modo === 'juntos', rodizio: (m) => m.i !== undefined,
   resumo: 'Cada número conta as minas em volta. Abra tudo que é seguro, em equipe ou em corrida.',
   regras: ['O número diz quantas minas há nas oito casas ao redor.', 'Use “Cavar” para abrir e “Bandeira” para marcar onde você acha que tem mina.', 'Juntos: o grupo tem três vidas. Corrida: pisar numa mina custa 5 segundos parado.', 'O campo já começa com uma parte aberta, igual para todos.'],
   opcoes: [

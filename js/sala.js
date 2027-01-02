@@ -1,9 +1,9 @@
 // A sala. Um aparelho é o "dono": guarda o jogo de verdade, confere as jogadas
 // e manda para cada pessoa só o que ela pode ver. Os outros são "convidados".
 // A conversa entre aparelhos é direta (WebRTC); o PeerJS só apresenta um ao outro.
-import { JOGOS } from './jogos/lista.js?v=0867dbbc';
-import { CAMP, TIPOS } from './catalogo.js?v=0867dbbc';
-import { Aviso, CORES, REACOES, embaralha, sorteia, seq } from './util.js?v=0867dbbc';
+import { JOGOS } from './jogos/lista.js?v=b359f558';
+import { CAMP, TIPOS } from './catalogo.js?v=b359f558';
+import { Aviso, CORES, REACOES, embaralha, sorteia, seq } from './util.js?v=b359f558';
 
 const PREFIXO = 'quintal-jogos-';
 const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ';
@@ -21,6 +21,8 @@ function opcoesPeer() {
 }
 const limpa = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
 const placarNovo = () => ({ vit: {}, jogadas: 0, empates: 0, desde: Date.now() });
+// dá para várias pessoas jogarem no mesmo aparelho? (em alguns jogos depende das opções)
+export const noAparelho = (G, op) => (typeof G.aparelho === 'function' ? G.aparelho(op) : !!G.aparelho);
 const opPadrao = (G) => Object.fromEntries((G.opcoes || []).map((o) => [o.id, o.padrao]));
 
 export class Dono {
@@ -248,7 +250,7 @@ export class Dono {
   }
   // ---------- campeonato: vários jogos seguidos, vitória 3 pontos, empate 1 ----------
   naDisputa() { return this.st.jogs.filter((j) => j.on && !j.auto); }
-  serveCamp(id) { const G = JOGOS[id], js = this.naDisputa(), n = js.length; return !!CAMP[id] && n >= G.min && n <= G.max && (G.aparelho || !js.some((j) => j.tipo === 'local')); }
+  serveCamp(id) { const G = JOGOS[id], js = this.naDisputa(), n = js.length; return !!CAMP[id] && n >= G.min && n <= G.max && (!js.some((j) => j.tipo === 'local') || noAparelho(G, { ...opPadrao(G), ...CAMP[id] })); }
   // sorteia variando o tipo de jogo
   sortearCamp(n, fora = []) {
     if (this.naDisputa().length < 2) return [];
@@ -276,7 +278,7 @@ export class Dono {
   aptos() {
     const semPc = this.G.semPc;
     // gente primeiro, computador só completa; quem está fora do ar espera
-    const G = this.G, js = this.st.jogs.filter((j) => j.on && (j.tipo !== 'local' || G.aparelho));
+    const G = this.G, js = this.st.jogs.filter((j) => j.on && (j.tipo !== 'local' || noAparelho(G, this.st.op)));
     return [...js.filter((j) => j.tipo !== 'pc'), ...js.filter((j) => j.tipo === 'pc' && !semPc)];
   }
   iniciar() {
@@ -289,7 +291,7 @@ export class Dono {
     // a ordem da lista da sala é a fila: quem começa muda a cada partida
     this.st.quem = this.st.jogs.map((j) => j.id).filter((id) => escolhidos.includes(id));
     this.st.jogs.forEach((j) => { j.assumido = false; });
-    this.pararRelogios();
+    this.pararRelogios(); this.ultimoEu = null; this.cortina = null; this.selo = undefined;
     this.st.partida++;
     this.st.e = G.criar([...this.st.quem], this.st.op, Date.now());
     this.st.fase = 'jogo'; this.st.contado = false; this.st.oferta = null; this.st.ofertas = {}; this.st.hist = []; this.st.ajuda = null; this.st.sug = {}; this.st.querem = [];
@@ -309,6 +311,8 @@ export class Dono {
       // jogar em vez de responder vale como recusa
       if (this.st.oferta && (e.fim || (!livre && pid !== this.st.oferta.de && this.jog(pid).tipo !== 'pc'))) this.st.oferta = null;
       if (aviso) this.avisar(pid, aviso);
+      // jogos abertos sem ordem de vez: no mesmo aparelho, cada um faz uma jogada
+      if (!e.fim && pid === this.ultimoEu && G.rodizio?.(m, aviso)) this.ultimoEu = this.proximoDaqui() || pid;
       this.mudou();
     } catch (err) {
       if (!(err instanceof Aviso)) console.error(err);
@@ -361,11 +365,30 @@ export class Dono {
     const { st } = this;
     if (st.fase !== 'jogo') return 'p1';
     if (st.e.fim) return this.ultimoEu || 'p1';
-    const vez = this.G.vez(st.e).filter((p) => this.daqui(p));
-    if (vez.length && !vez.includes(this.ultimoEu)) this.ultimoEu = vez[0];
-    if (!st.quem.includes(this.ultimoEu)) this.ultimoEu = st.quem.find((p) => this.daqui(p)) || 'p1';
+    const aqui = st.quem.filter((p) => this.daqui(p)), vez = this.G.vez(st.e).filter((p) => this.daqui(p)), G = this.G;
+    if (!aqui.includes(this.ultimoEu)) {
+      this.ultimoEu = vez[0] || aqui[0] || 'p1';
+      this.cortina = aqui.length > 1 && this.sigiloso(null, this.ultimoEu) ? this.ultimoEu : null;
+    }
+    const selo = G.lacre?.(st.e); // cartas novas na mão: a tela fecha de novo antes de mostrar
+    if (selo !== this.selo) { if (this.selo !== undefined && aqui.length > 1) { this.ultimoEu = vez[0] || this.ultimoEu; this.cortina = this.ultimoEu; } this.selo = selo; }
+    if (vez.length && !vez.includes(this.ultimoEu) && !this.sigiloso(this.ultimoEu, this.proximoDaqui())) this.ultimoEu = this.proximoDaqui();
     return this.ultimoEu;
   }
+  // ---------- mesmo aparelho, com segredo: a tela só troca de dono quando alguém passa o celular ----------
+  sigiloso(de, para) { const s = this.G.sigilo; return typeof s === 'function' ? s(this.st.e, de, para) : !!s; }
+  proximoDaqui() {
+    const { quem, e } = this.st, vez = this.G.vez(e), k = quem.indexOf(this.ultimoEu);
+    return [...quem.slice(k + 1), ...quem.slice(0, Math.max(0, k))].find((p) => this.daqui(p) && vez.includes(p)) || null;
+  }
+  infoPassa() {
+    const { st, G } = this; if (st.fase !== 'jogo' || st.e.fim || st.quem.filter((p) => this.daqui(p)).length < 2) { this.cortina = null; return null; }
+    if (this.cortina) return { cortina: this.cortina };
+    const para = this.proximoDaqui(); if (!para) return null;
+    return G.sigilo || G.rodizio ? { para, ja: !G.vez(st.e).includes(this.ultimoEu) } : null;
+  }
+  passar() { const p = this.infoPassa()?.para; if (!p) return; this.cortina = this.sigiloso(this.ultimoEu, p) ? p : null; this.ultimoEu = p; this.mudou(); }
+  revelar() { this.cortina = null; this.mudou(); }
   mudou(leve = false) {
     if (this.morto) return;
     const { st } = this;
@@ -386,10 +409,11 @@ export class Dono {
       if (this.guardar && (st.cod || jogs.length > 1)) localStorage.setItem('quintal-turma', JSON.stringify({ cod: st.cod, jogo: st.jogo, op: st.op, prox: st.prox, placar: st.placar, jogs }));
     } catch { /* sem espaço: segue o jogo */ }
     for (const pid in this.conns) if (this.conns[pid].open) this.conns[pid].send({ t: 's', s: this.foto(pid) });
-    this.aoMudar(this.foto(this.euAgora()));
+    const f = this.foto(this.euAgora()); f.passa = this.infoPassa(); if (f.passa?.cortina) f.v = null; // nada do segredo chega à tela
+    this.aoMudar(f);
     this.ligarPcs();
   }
-  enviar(m) { this.jogar(this.euAgora(), m); }
+  enviar(m, p) { if (this.cortina) return; this.jogar(p && this.daqui(p) ? p : this.euAgora(), m); }
   reacao(e) { this.reagir('p1', e); }
   // x diz qual das pessoas deste aparelho está respondendo
   pede(q, x) { this.pedir(['empate', 'aceita', 'recusa', 'desiste', 'volta', 'dica'].includes(q) && this.daqui(x) ? x : 'p1', { q, x }); }

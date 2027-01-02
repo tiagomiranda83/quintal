@@ -1,13 +1,13 @@
-import { JOGOS, ORDEM } from './jogos/lista.js?v=0867dbbc';
-import { Convidado, Dono, MAX_GENTE } from './sala.js?v=0867dbbc';
-import { desenho, cena } from './desenhos.js?v=0867dbbc';
-import { FICHA, TIPOS, idade, minutos } from './catalogo.js?v=0867dbbc';
-import { monta } from './monta.js?v=0867dbbc';
-import { carrega as abreDicionario } from './dicionario.js?v=0867dbbc';
-import { carrega, muda, painel } from './aparencia.js?v=0867dbbc';
-import { peca } from './jogos/xadrez.js?v=0867dbbc';
-import { executa, prepara } from './anima.js?v=0867dbbc';
-import { AVATARES, BICHINHOS, OUTROS, REACOES, acaso, esc, lista } from './util.js?v=0867dbbc';
+import { JOGOS, ORDEM } from './jogos/lista.js?v=b359f558';
+import { Convidado, Dono, MAX_GENTE, noAparelho } from './sala.js?v=b359f558';
+import { desenho, cena } from './desenhos.js?v=b359f558';
+import { FICHA, TIPOS, idade, minutos } from './catalogo.js?v=b359f558';
+import { monta } from './monta.js?v=b359f558';
+import { carrega as abreDicionario } from './dicionario.js?v=b359f558';
+import { carrega, muda, painel } from './aparencia.js?v=b359f558';
+import { peca } from './jogos/xadrez.js?v=b359f558';
+import { executa, prepara } from './anima.js?v=b359f558';
+import { AVATARES, BICHINHOS, OUTROS, REACOES, acaso, esc, lista } from './util.js?v=b359f558';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -35,7 +35,7 @@ if (!token) {
 } else segura('quintal-' + token);
 let soltaDono = null; // só uma aba por vez cuida da turma guardada
 
-let vAntes = null, sala = null, foto = null, fotoEm = 0, estado = '', local = {}, ultimoV = '', ultimaPartida = null, regrasAbertas = false;
+let vAntes = null, sala = null, foto = null, fotoEm = 0, estado = '', local = {}, locais = {}, ultimoV = '', ultimaPartida = null, regrasAbertas = false;
 const eu = () => ({ token, nome: perfil.nome, avatar: perfil.avatar });
 
 // ---------- avisos, sons, reações ----------
@@ -99,7 +99,7 @@ async function acordado() { try { if (sala && document.visibilityState === 'visi
 document.addEventListener('visibilitychange', acordado);
 
 function liga(s) {
-  sala = s; local = {}; ultimoV = ''; ultimaPartida = null; foto = null;
+  sala = s; local = {}; locais = {}; ultimoV = ''; ultimaPartida = null; foto = null;
   estado = ''; s.aoMudar = chegou; s.aoAvisar = avisar; s.aoReagir = voa;
   acordado();
 }
@@ -162,10 +162,11 @@ addEventListener('hashchange', rota);
 const perguntaSair = () => (sala.souDono && foto?.cod ? 'Fechar a sala por agora? A turma, o código e o placar ficam guardados.' : 'Sair desta sala? Você pode voltar pela tela inicial.');
 function chegou(f) {
   if (!sala.souDono) guarda.por('quintal-visita', { cod: sala.cod, dono: f.jogs.find((j) => j.id === 'p1')?.nome });
-  const antes = foto; foto = f; vAntes = antes?.partida === f.partida && antes.eu === f.eu && ultimoV && JOGOS[f.jogo].desloca ? JSON.parse(ultimoV) : null; // cópia: aqui no aparelho do dono o objeto é o mesmo
+  const antes = foto; foto = f; vAntes = antes?.v && f.v && antes.partida === f.partida && (antes.eu === f.eu || (varios() && !JOGOS[f.jogo].sigilo)) && ultimoV && JOGOS[f.jogo].desloca ? JSON.parse(ultimoV) : null; // cópia: aqui no aparelho do dono o objeto é o mesmo
   fotoEm = Date.now(); if (sala.souDono) estado = '';
   if (JOGOS[f.jogo].dicionario) abreDicionario().catch(() => {});
-  if (f.partida !== ultimaPartida) { local = {}; ultimaPartida = f.partida; }
+  if (f.partida !== ultimaPartida) { locais = {}; ultimaPartida = f.partida; }
+  local = locais[f.eu] ||= {}; // o que cada pessoa deste aparelho deixou pela metade fica só com ela
   if (f.fase !== antes?.fase || (f.partida !== antes?.partida && antes)) scrollTo(0, 0);
   const v = JSON.stringify({ ...f.v, resta: 0 }), novo = v !== ultimoV; ultimoV = v;
   if (f.fim && antes && !antes.fim) JOGOS[f.jogo].terminou?.(f.v, { eu: f.eu }, guarda);
@@ -174,6 +175,7 @@ function chegou(f) {
     const ganhei = f.fim.venceu.some((p) => p === f.eu || (sala.souDono && sala.daqui(p)));
     toca(ganhei ? [523, 659, 784, 1047] : [392, 330]); if (ganhei) confete();
   } else if (novo && vAntes && f.fase === 'jogo' && JOGOS[f.jogo].desloca) toc();
+  if (f.passa?.cortina && !antes?.passa?.cortina) scrollTo(0, 0);
   if (minha && !era && !f.fim && !JOGOS[f.jogo].ritmo) { toca([660]); if (som && antes?.fase === 'jogo') navigator.vibrate?.(25); }
   desenha(novo);
 }
@@ -239,7 +241,8 @@ function contexto(novo) {
   return {
     eu: foto.eu, minhaVez, novo, varios: varios(), local, jog: jogador, avisar,
     nome: (p, sempre) => (p === foto.eu && !sempre && !varios() ? 'Você' : jogador(p).nome),
-    jogar: (m) => sala.enviar(m), redesenhar: () => desenha(false), dica: foto.ajuda, toca, guarda,
+    daqui: sala.souDono ? foto.quem.filter((p) => sala.daqui(p)) : [foto.eu],
+    jogar: (m, p) => sala.enviar(m, p), redesenhar: () => desenha(false), dica: foto.ajuda, toca, guarda,
     depois: (ms, f) => { const p = foto.partida; setTimeout(() => { if (foto?.partida === p) { f(); desenha(false); } }, ms); },
   };
 }
@@ -306,10 +309,15 @@ function montaCamp() {
   return `<section class="papel campP" data-novo="mc"><h2>Campeonato da turma</h2><p>Vários jogos seguidos. Vencer vale 3 pontos e empatar vale 1. Quem somar mais leva a taça.</p><fieldset><legend>Quantos jogos</legend><div>${[3, 5, 7].map((n) => `<label><input type="radio" name="ncamp" data-nc="${n}" data-k="nc${n}" ${c.n === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>
     ${c.jogos.length ? `<ol class="listaC">${c.jogos.map((id, i) => `<li style="--cor:${corJogo(id)}">${desenho(id)}<b>${JOGOS[id].nome}</b><button class="discreto" data-g="outroC" data-x="${i}" data-k="oc${i}" aria-label="Trocar ${JOGOS[id].nome}">Trocar</button></li>`).join('')}</ol>${c.jogos.length < c.n ? `<p class="miudo">Para esta turma, só ${c.jogos.length} jogos servem.</p>` : ''}<div class="linha"><button class="bt" data-g="valendoC">Valendo a taça</button><button class="bt claro" data-g="sorteiaC">Sortear outros</button></div>` : '<p><b>Precisa de duas pessoas ou mais.</b> Convide alguém, ponha alguém neste aparelho ou ponha um robô.</p>'}</section>`;
 }
+const sigiloNaSala = (G) => (typeof G.sigilo === 'function' ? foto.op.modo === 'gente' : true);
+function campoNum(o, dono) {
+  const v = foto.op[o.id];
+  return `<div class="num"><label for="n-${o.id}">${o.nome}${o.un ? ` (${{ min: "minutos", s: "segundos" }[o.un]})` : ""}</label>${dono ? `<button data-g="passoNum" data-x="${o.id}:-1" data-k="mn${o.id}" aria-label="Diminuir ${o.nome}" ${v <= o.min ? 'disabled' : ''}>−</button><input id="n-${o.id}" type="number" inputmode="numeric" data-op="${o.id}" data-k="o${o.id}" min="${o.min}" max="${o.max}" value="${v}"><button data-g="passoNum" data-x="${o.id}:1" data-k="mx${o.id}" aria-label="Aumentar ${o.nome}" ${v >= o.max ? 'disabled' : ''}>+</button>` : `<b>${v}</b>`}</div>`;
+}
 function telaLobby() {
   const G = JOGOS[foto.jogo], dono = sala.souDono, js = foto.jogs, gente = js.filter((j) => j.tipo !== 'pc');
   const link = `${location.origin}${location.pathname}${location.search}#sala=${foto.cod}`;
-  const jogam = js.filter((j) => j.on && (j.tipo !== 'local' || G.aparelho)).length;
+  const cabe = noAparelho(G, foto.op), jogam = js.filter((j) => j.on && (j.tipo !== 'local' || cabe)).length;
   const falta = Math.max(0, G.min - jogam), temPc = js.some((j) => j.tipo === 'pc') || falta > 0;
   const status = { gente: '', pc: 'computador', local: 'neste aparelho' };
   const ajustes = (G.opcoes || []).filter((o) => (!o.soComPc || (temPc && !G.semPc)) && (!o.so || o.so(foto.op)));
@@ -323,13 +331,25 @@ function telaLobby() {
     ${foto.camp && !foto.camp.fim ? `<section class="papel campP"><h2>Campeonato em andamento</h2>${trilhaCamp(foto.camp)}${dono ? '<div class="linha"><button class="bt" data-g="proximoC">Continuar</button><button class="discreto" data-g="pularC">Trocar o próximo</button><button class="discreto" data-g="fecharC">Encerrar</button></div>' : ''}</section>` : montaCamp()}
     ${sugestoes()}${local.trocando ? grade() : ''}
     ${convite}
-    <div class="colunas"><section class="papel turma"><h2>Quem joga</h2><ul>${js.map((j) => `<li class="${j.on ? '' : 'caiu'}"><span class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</span><b>${esc(j.nome)}</b><small>${j.id === foto.eu ? 'você' : j.on ? (j.tipo === 'local' && !G.aparelho ? 'este jogo pede um aparelho por pessoa' : status[j.tipo]) : 'fora do ar'}</small>${dono && j.id !== 'p1' ? `<button data-g="remover" data-x="${j.id}" aria-label="Tirar ${esc(j.nome)}">Tirar</button>` : ''}</li>`).join('')}</ul>
-      ${dono && js.length < MAX_GENTE ? `<div class="linha"><button class="bt claro" data-g="pc">Pôr um robô</button>${G.aparelho ? '<button class="bt claro" data-g="local">Pôr alguém neste aparelho</button>' : ''}</div>` : ''}
+    <div class="colunas"><section class="papel turma"><h2>Quem joga</h2><ul>${js.map((j) => `<li class="${j.on ? '' : 'caiu'}"><span class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</span><b>${esc(j.nome)}</b><small>${j.id === foto.eu ? 'você' : j.on ? (j.tipo === 'local' && !cabe ? (G.aparelho ? 'no mesmo aparelho, só no modo Juntos' : 'este jogo pede um aparelho por pessoa') : status[j.tipo]) : 'fora do ar'}</small>${dono && j.id !== 'p1' ? `<button data-g="remover" data-x="${j.id}" aria-label="Tirar ${esc(j.nome)}">Tirar</button>` : ''}</li>`).join('')}</ul>
+      ${dono && js.length < MAX_GENTE ? `<div class="linha"><button class="bt claro" data-g="pc">Pôr um robô</button>${cabe ? '<button class="bt claro" data-g="local">Pôr alguém neste aparelho</button>' : ''}</div>` : ''}
+      ${G.sigilo && js.filter((j) => j.on && j.tipo === 'local').length && cabe && sigiloNaSala(G) ? '<p class="miudo">Jogo com segredo: entre uma vez e outra, a tela se fecha e avisa para quem passar o celular.</p>' : ''}
       ${jogam > G.max ? `<p class="miudo">Jogam ${G.max} por vez. Os outros assistem e entram na próxima.</p>` : ''}</section>
-    ${ajustes.length ? `<section class="papel ajustes"><h2>Como vai ser</h2>${ajustes.map((o) => o.tipo === 'texto' ? `<label class="texto">${o.nome}${dono ? `<textarea data-op="${o.id}" data-k="o${o.id}" rows="6" placeholder="Pergunta; certa; errada; errada; errada">${esc(foto.op[o.id])}</textarea>` : '<small>Escritas por quem criou a sala.</small>'}<small>${o.ajuda}</small></label>` : `<fieldset ${dono ? '' : 'disabled'}><legend>${o.nome}</legend><div>${o.valores.map(([v, t]) => `<label><input type="radio" name="${o.id}" data-op="${o.id}" data-k="o${o.id}${v}" value='${JSON.stringify(v)}' ${foto.op[o.id] === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>${o.ajuda ? `<p class="miudo">${o.ajuda}</p>` : ''}</fieldset>`).join('')}</section>` : ''}</div>
+    ${ajustes.length ? `<section class="papel ajustes"><h2>Como vai ser</h2>${ajustes.map((o) => o.tipo === 'num' ? campoNum(o, dono) : o.tipo === 'texto' ? `<label class="texto">${o.nome}${dono ? `<textarea data-op="${o.id}" data-k="o${o.id}" rows="6" placeholder="Pergunta; certa; errada; errada; errada">${esc(foto.op[o.id])}</textarea>` : '<small>Escritas por quem criou a sala.</small>'}<small>${o.ajuda}</small></label>` : `<fieldset ${dono ? '' : 'disabled'}><legend>${o.nome}</legend><div>${o.valores.map(([v, t]) => `<label><input type="radio" name="${o.id}" data-op="${o.id}" data-k="o${o.id}${v}" value='${JSON.stringify(v)}' ${foto.op[o.id] === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>${o.ajuda ? `<p class="miudo">${o.ajuda}</p>` : ''}</fieldset>`).join('')}${G.resumoOp?.(foto.op) ? `<p class="resumoOp" role="status">${G.resumoOp(foto.op)}</p>` : ''}</section>` : ''}</div>
     <section class="papel regras"><h2>Como se joga</h2><ul>${G.regras.map((r) => `<li>${r}</li>`).join('')}</ul></section>
     ${painelPlacar()}
     ${dono && (local.camp || (foto.camp && !foto.camp.fim)) ? '' : `<div class="comeca">${dono ? `<button class="bt grande" data-g="iniciar">${falta && G.semPc ? 'Convide mais alguém' : falta ? (falta === 1 ? 'Jogar contra o computador' : `Começar com ${falta} robôs`) : 'Começar'}</button>` : `<p class="tema">Esperando ${esc(jogador('p1').nome)} começar…</p>`}</div>`}</main>`;
+}
+// no mesmo aparelho, com segredo: nada do jogo aparece até a pessoa certa pegar o celular
+function telaCortina() {
+  const j = jogador(foto.passa.cortina);
+  return `${barra()}<main class="cortina" style="--cor:${j.cor}"><span class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</span><h1>Passe o celular para ${esc(j.nome)}</h1><p>A tela tem segredo. Os outros olham para o lado!</p><button class="bt grande" data-g="revela" data-k="revela">Sou ${esc(j.nome)}, pode mostrar</button><p class="linha"><button class="discreto" data-g="parar">Parar esta partida</button></p></main>`;
+}
+function faixaPassa() {
+  const p = foto.passa; if (!p?.para) return '';
+  const n = esc(jogador(p.para).nome), s = JOGOS[foto.jogo].sigilo;
+  if (!s) return `<p class="passaA">Agora é a vez de <b>${esc(jogador(foto.eu).nome)}</b>. <button class="discreto" data-g="passar" data-k="passar">Passar para ${n}</button></p>`;
+  return p.ja ? `<div class="passaB" role="status"><span>Terminou de olhar?</span><button class="bt" data-g="passar" data-k="passar">Passar o celular para ${n}</button></div>` : `<p class="passaA"><button class="discreto" data-g="passar" data-k="passar">Passar o celular para ${n} e continuar depois</button></p>`;
 }
 function telaJogo(novo) {
   const G = JOGOS[foto.jogo], ctx = contexto(novo), v = visaoAgora(), pts = G.pontos?.(v), dono = sala.souDono;
@@ -348,7 +368,7 @@ function telaJogo(novo) {
   }
   return `${barra()}<main class="jogo j-${G.id}">
     <ul class="gentes">${foto.quem.map((p) => { const j = jogador(p); return `<li data-p="${p}" class="${foto.vez.includes(p) ? 'vez' : ''} ${foto.fim?.venceu.includes(p) ? 'ganha' : ''} ${j.on ? '' : 'caiu'}" style="--cor:${j.cor}"><span class="bola" style="--cor:${j.cor}">${esc(j.avatar)}</span><b>${esc(j.nome)}</b>${pts ? `<i>${pts[p].toLocaleString('pt-BR')}</i>` : ''}</li>`; }).join('')}</ul>
-    ${fim}${status ? `<p class="status ${ctx.minhaVez ? 'minha' : ''}" role="status">${status}</p>` : ''}
+    ${fim}${status ? `<p class="status ${ctx.minhaVez ? 'minha' : ''}" role="status">${status}</p>` : ''}${faixaPassa()}
     ${caidos.map((j) => `<p class="faixa-aviso">${esc(j.nome)} está fora do ar. ${dono ? `<button data-g="assumir" data-x="${j.id}">Robô joga no lugar</button>` : ''}</p>`).join('')}
     <div class="mesa">${G.desenhar(v, ctx)}</div>
     ${foto.podeVoltar || foto.podeDica ? `<div class="linha ferramentas">${foto.podeVoltar && !foto.oferta ? '<button class="bt claro" data-g="voltarLance" data-k="volta">Voltar lance</button>' : ''}${foto.podeDica ? '<button class="bt claro" data-g="dica" data-k="dica">Dica</button>' : ''}</div>` : ''}
@@ -362,9 +382,11 @@ function desenha(novo = false) {
   // monta() só troca o que mudou: não perde o foco nem o que está sendo digitado
   const foco = document.activeElement?.dataset?.k;
   const G = JOGOS[foto.jogo], indo = novo && vAntes && foto.fase === 'jogo' && G.desloca ? prepara(app, G.desloca(foto.v, vAntes, contexto(true))) : null;
-  monta(app, foto.fase === 'jogo' ? telaJogo(novo) : telaLobby());
+  const fechada = foto.fase === 'jogo' && foto.passa?.cortina;
+  monta(app, fechada ? telaCortina() : foto.fase === 'jogo' ? telaJogo(novo) : telaLobby());
+  app.querySelectorAll('.num input').forEach((x) => { if (x !== document.activeElement) x.value = foto.op[x.dataset.op]; });
   if (indo) executa(app, indo);
-  if (foto.fase === 'jogo') JOGOS[foto.jogo].pinta?.(app, visaoAgora(), contexto(false));
+  if (foto.fase === 'jogo' && !fechada) JOGOS[foto.jogo].pinta?.(app, visaoAgora(), contexto(false));
   if (foco && document.activeElement?.dataset?.k !== foco) { const x = $(`[data-k="${CSS.escape(foco)}"]`); if (x && !x.disabled) { x.focus({ preventScroll: true });  } else document.activeElement?.blur?.(); }
   app.querySelectorAll('[data-conta]').forEach((x) => { x.ate = Date.now() + +x.dataset.conta; });
   contar();
@@ -373,6 +395,7 @@ function contar() { app.querySelectorAll('[data-conta]').forEach((x) => { const 
 setInterval(contar, 500);
 
 // ---------- cliques ----------
+const prende = (o, v) => Math.max(o.min, Math.min(o.max, Math.round(v) || o.min));
 const GERAL = {
   abrir: (x) => abreMesa(x), casa, tipo: (x) => { location.hash = 'tipo=' + x; }, ficha(x) { const d = $(`#regras-${x}`), b = $(`[data-k="f${x}"]`); d.hidden = !d.hidden; b.setAttribute('aria-expanded', !d.hidden); }, denovo: (x) => { location.hash = 'sala=' + x; if (!sala) entra(x); },
   visual() { const d = $('#visual'); d.innerHTML = painel(peca); d.showModal(); }, voltarLance: () => sala.pede('volta', foto.eu), dica: () => sala.pede('dica', foto.eu),
@@ -404,7 +427,8 @@ const GERAL = {
     try { await navigator.clipboard.writeText(x); avisar('Link copiado. É só colar na conversa.'); } catch { prompt('Copie o link:', x); }
   },
   trocar() { local.trocando = !local.trocando; desenha(); },
-  jogo(x) { local = {}; sala.trocarJogo(x); },
+  jogo(x) { local = {}; locais = {}; sala.trocarJogo(x); }, passar: () => sala.passar(), revela: () => sala.revelar(),
+  passoNum(x) { const [id, d] = x.split(':'), o = JOGOS[foto.jogo].opcoes.find((y) => y.id === id), s = o.passo || 1, v = foto.op[id]; sala.opcao(id, prende(o, +d > 0 ? (Math.floor(v / s) + 1) * s : (Math.ceil(v / s) - 1) * s)); },
   pc: () => sala.addPc(),
   async local() { const p = await pedePerfil({ titulo: 'Quem mais vai jogar aqui?', botao: 'Pôr na roda', atual: null, local: true }); if (p) sala.addLocal(p.nome, p.avatar); },
   remover: (x) => sala.remover(x), assumir: (x) => sala.assumir(x),
@@ -416,6 +440,8 @@ $('#visual').addEventListener('change', (ev) => { muda(ev.target.name, ev.target
 $('#visual').addEventListener('click', (ev) => { if (ev.target.id === 'visual') ev.target.close(); });
 // deslizar o dedo sobre o quadro
 let dedo = null;
+// botões de jogo ao vivo agem ao encostar: assim dois dedos funcionam ao mesmo tempo
+app.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('button[data-ja]'); if (b && foto?.v && !foto.fim) sala.enviar(JSON.parse(b.dataset.m), b.dataset.p); });
 app.addEventListener('pointerdown', (ev) => { if (ev.target.closest('[data-desliza]')) dedo = [ev.clientX, ev.clientY]; });
 addEventListener('pointermove', (ev) => {
   if (!dedo) return; const dx = ev.clientX - dedo[0], dy = ev.clientY - dedo[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
@@ -425,11 +451,11 @@ addEventListener('pointerup', () => { dedo = null; });
 app.addEventListener('click', (ev) => {
   if (foto?.fase === 'jogo' && !foto.fim && ev.target.closest('[data-mapa]')) return JOGOS[foto.jogo].toque?.(contexto(false), ev, visaoAgora());
   const b = ev.target.closest('button');
-  if (!b || b.disabled || (b.type === 'submit' && b.form)) return;
+  if (!b || b.disabled || (b.type === 'submit' && b.form) || (b.dataset.ja && ev.detail)) return; // pelo teclado, detail é 0
   const { g, m, a, x } = b.dataset;
   if (g) return GERAL[g](x);
   if (!foto || (foto.fim && !b.dataset.livre) || b.getAttribute('aria-disabled') === 'true') return;
-  if (m) { local.promo = local.val = local.ponta = null; if (foto.jogo === 'xadrez') local.sel = null; return sala.enviar(JSON.parse(m)); }
+  if (m) { local.promo = local.val = local.ponta = null; if (foto.jogo === 'xadrez') local.sel = null; return sala.enviar(JSON.parse(m), b.dataset.p); }
   if (a) JOGOS[foto.jogo].acoes[a](contexto(false), x, visaoAgora());
 });
 app.addEventListener('submit', (ev) => {
@@ -438,7 +464,7 @@ app.addEventListener('submit', (ev) => {
   if (f.dataset.s === 'codigo') { location.hash = 'sala=' + dados.cod.toUpperCase(); return; }
   if (f.dataset.f) { if (!f.dataset.guarda) f.querySelectorAll('input').forEach((i) => { i.value = ''; }); JOGOS[foto.jogo].acoes[f.dataset.f](contexto(false), dados, visaoAgora()); }
 });
-app.addEventListener('change', (ev) => { const { op, b, nc } = ev.target.dataset; if (b) { busca[b] = b === 'um' ? ev.target.checked : +ev.target.value; return desenhaAchador(); } if (nc) { local.camp.n = +nc; local.camp.jogos = sala.sortearCamp(+nc); return desenha(); } if (op && sala?.souDono) { const x = ev.target.value; if (ev.target.tagName === 'TEXTAREA') { guarda.por('quintal-perguntas', x.slice(0, 20000)); sala.opcao(op, x.slice(0, 20000)); } else { sala.opcao(op, JSON.parse(x)); if (x === '"minhas"' && !foto.op.minhas) sala.opcao('minhas', guarda.ler('quintal-perguntas') || ''); } } });
+app.addEventListener('change', (ev) => { const { op, b, nc } = ev.target.dataset; if (b) { busca[b] = b === 'um' ? ev.target.checked : +ev.target.value; return desenhaAchador(); } if (nc) { local.camp.n = +nc; local.camp.jogos = sala.sortearCamp(+nc); return desenha(); } if (op && sala?.souDono) { const x = ev.target.value; if (ev.target.type === 'number') { const v = prende(JOGOS[foto.jogo].opcoes.find((o) => o.id === op), +x); ev.target.value = v; return sala.opcao(op, v); } if (ev.target.tagName === 'TEXTAREA') { guarda.por('quintal-perguntas', x.slice(0, 20000)); sala.opcao(op, x.slice(0, 20000)); } else { sala.opcao(op, JSON.parse(x)); if (x === '"minhas"' && !foto.op.minhas) sala.opcao('minhas', guarda.ler('quintal-perguntas') || ''); } } });
 app.addEventListener('input', (ev) => { if (foto?.fase === 'jogo' && ev.target.closest('.mesa')) JOGOS[foto.jogo].digita?.(contexto(false), ev.target); });
 addEventListener('keydown', (ev) => {
   if (!foto?.v || foto.fim || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest('input,textarea,dialog')) return;

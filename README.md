@@ -72,3 +72,10 @@ Os endereços dos arquivos terminam em `?v=...`. Isso faz o navegador buscar a v
 ## Dicionário
 
 `js/dados/dicionario.bin` traz cerca de 479 mil formas do português (verbos conjugados, plurais, femininos, diminutivos) e 72 mil nomes próprios. Vem do dicionário livre VERO, de Raimundo Moura e colaboradores (licença em `vendor/LICENCA-vero.txt`), filtrado por uso real, mais listas de nomes de gente, países e municípios do Brasil. É carregado só nos jogos de palavras, por `js/dicionario.js`, e vale para Palavra secreta, Stop! e Forca dos balões.
+
+## Mesmo aparelho e segredo
+
+- `aparelho: true` (ou uma função das opções) deixa pôr mais gente no mesmo celular.
+- `sigilo` diz se o jogo tem segredo: aí a tela só muda de pessoa pelo botão "Passar o celular", com uma tela fechada no meio, e a visão do jogo nem chega à página.
+- `lacre` fecha a tela de novo quando há mão nova (dominó). `rodizio` alterna as pessoas nos jogos abertos sem ordem de vez.
+- `js/jogos/cara.js` é o cara a cara; cada baralho (bichos, pessoas, turminha) só traz cartas e perguntas. Os rostos são desenhados em `js/caras.js`. Personagens são originais: nada de Disney ou outras marcas.

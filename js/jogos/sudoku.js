@@ -1,4 +1,4 @@
-import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=0867dbbc';
+import { NIVEL, embaralha, erro, inteiro, jm, seq, sorteia } from '../util.js?v=b359f558';
 
 const TIPOS = {
   '4': { n: 4, bl: 2, bc: 2, vazias: 8 }, '6': { n: 6, bl: 2, bc: 3, vazias: 19 },
@@ -43,7 +43,7 @@ const chave = (e, pid) => (e.modo === 'juntos' ? 'todos' : pid);
 const vazias = (t) => t.filter((x) => !x).length;
 
 export default {
-  id: 'sudoku', nome: 'Sudoku', cor: '#BFA3FF', min: 1, max: 8,
+  id: 'sudoku', nome: 'Sudoku', cor: '#BFA3FF', min: 1, max: 8, aparelho: (op) => op.modo === 'juntos', rodizio: () => true,
   resumo: 'Todos no mesmo quadro, ou cada um no seu para ver quem termina primeiro.',
   regras: ['Complete com números sem repetir na linha, na coluna nem no bloco.', 'Juntos: todos preenchem o mesmo quadro e cada acerto vale um ponto.', 'Corrida: o mesmo desafio para todos, e ganha quem terminar primeiro.', 'Número errado não entra e custa 3 segundos de espera.', 'Use o lápis para anotar possibilidades. “Limpar tudo” apaga as suas anotações.'],
   opcoes: [

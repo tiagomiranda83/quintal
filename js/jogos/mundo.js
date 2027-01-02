@@ -1,6 +1,6 @@
-import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm } from '../util.js?v=0867dbbc';
-import { PAISES } from '../dados/paises.js?v=0867dbbc';
-import { ALT, FRONTEIRAS, LARG, TERRA, km, ponto, volta } from '../dados/mapa.js?v=0867dbbc';
+import { NIVEL, acaso, embaralha, erro, esc, inteiro, jm } from '../util.js?v=b359f558';
+import { PAISES } from '../dados/paises.js?v=b359f558';
+import { ALT, FRONTEIRAS, LARG, TERRA, km, ponto, volta } from '../dados/mapa.js?v=b359f558';
 
 const MOSTRA = 5500;
 function pergunta(tipo) {

@@ -1,6 +1,6 @@
 // Dicionário dos jogos de palavras: português com verbos conjugados, plurais e demais flexões,
 // mais nomes de gente e de lugar. Fica num arquivo compacto (um autômato), carregado só quando precisa.
-import { erro, semAcento } from './util.js?v=0867dbbc';
+import { erro, semAcento } from './util.js?v=b359f558';
 let T = null, carga = null;
 export const usa = (buf) => { T = new Uint32Array(buf); };
 export const pronto = () => !!T;

@@ -1,6 +1,6 @@
-import { NIVEL, erro, esc, jm, proximo, semAcento, sorteia } from '../util.js?v=0867dbbc';
-import { PALAVRAS } from '../dados/palavras.js?v=0867dbbc';
-import { estranha, exige } from '../dicionario.js?v=0867dbbc';
+import { NIVEL, erro, esc, jm, proximo, semAcento, sorteia } from '../util.js?v=b359f558';
+import { PALAVRAS } from '../dados/palavras.js?v=b359f558';
+import { estranha, exige } from '../dicionario.js?v=b359f558';
 
 const ABC = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 const FREQ = [...'AEORISNTDCMLUPVGBHFQZJXYKW'];
@@ -25,6 +25,8 @@ function acabaRonda(e, agora, resultado) { e.fase = 'mostra'; e.resultado = resu
 
 export default {
   dicionario: true, id: 'forca', nome: 'Forca dos balões', cor: '#FF9CCB', min: 1, max: 12, aparelho: true,
+  // com uma pessoa escolhendo, só ela pode ver a palavra
+  sigilo: (e, de, para) => e.modo === 'gente' && (de === null ? e.fase === 'escolher' : e.mestre === de || e.mestre === para),
   resumo: 'Descubram a palavra antes que os seis balões estourem.',
   regras: ['Na sua vez, escolha uma letra. Acertou, ganha um ponto por letra revelada e continua.', 'Errou, estoura um balão e a vez passa.', 'Pode chutar a palavra inteira: acertando, leva um ponto por letra escondida e mais dois. Errando, estoura um balão.', 'No modo “alguém escolhe”, cada pessoa escolhe uma palavra do dicionário por rodada e ganha 3 pontos se ninguém descobrir.'],
   opcoes: [

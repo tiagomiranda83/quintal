@@ -1,4 +1,4 @@
-import { NIVEL, acaso, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=0867dbbc';
+import { NIVEL, acaso, erro, esc, inteiro, jm, seq, sorteia } from '../util.js?v=b359f558';
 
 // 25 lugares numa cidade 5x5; RUAS diz quem é vizinho de quem.
 const LUGARES = [['🗼', 'Farol'], ['🏖️', 'Praia'], ['🍦', 'Sorveteria'], ['⚓', 'Porto'], ['🏰', 'Castelo'], ['🏨', 'Hotel'], ['🏫', 'Escola'], ['🥖', 'Padaria'], ['🏦', 'Banco'], ['🎡', 'Parque'], ['🚉', 'Estação'], ['📚', 'Biblioteca'], ['⛲', 'Praça'], ['🏛️', 'Museu'], ['🍕', 'Pizzaria'], ['🚜', 'Fazenda'], ['🛒', 'Mercado'], ['🎬', 'Cinema'], ['🏥', 'Hospital'], ['📮', 'Correio'], ['🦆', 'Lago'], ['🎪', 'Circo'], ['🏟️', 'Estádio'], ['🍉', 'Feira'], ['🔧', 'Oficina']];
@@ -15,7 +15,9 @@ const destinos = (e) => (e.turno === -1 ? corre([e.ladrao], e.pol, e.passos) : [
 const quem = (e) => (e.turno === -1 ? e.bandido : e.donos[e.turno]);
 
 export default {
-  id: 'ladrao', nome: 'Polícia e ladrão', cor: '#7FD1AE', min: 2, max: 5,
+  id: 'ladrao', nome: 'Polícia e ladrão', cor: '#7FD1AE', min: 2, max: 5, aparelho: true,
+  // entre policiais não há segredo; só quando o ladrão pega ou larga o celular
+  sigilo: (e, de, para) => (de === null ? para === e.bandido : de === e.bandido || para === e.bandido),
   resumo: 'Um foge escondido pelo mapa; os outros cercam. O ladrão só aparece a cada quatro rodadas.',
   regras: ['Uma pessoa é o ladrão; as outras comandam a polícia. O papel de ladrão muda a cada partida.', 'Cada policial anda uma rua por vez, ou fica parado.', 'O ladrão corre até duas ruas de uma vez (quatro, se houver três policiais ou mais), mas não passa por um policial.', 'A polícia não vê o ladrão. Ele aparece no mapa a cada quatro rodadas.', 'Se um policial entrar no lugar onde o ladrão está, prendeu!', 'O ladrão ganha se escapar até o fim da última rodada.'],
   opcoes: [
